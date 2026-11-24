@@ -2,7 +2,82 @@
 
 Author: Zwe Min Htet Aung
 
-**Status:** written 2026-11-23, before the run. Every section below was written, and the protocol fixed, before any exp06 result was seen.
+**Status:** done (2026-11-24). The two sections below, Results and Where to find everything, were added after the run. Every section from Why onward was written, and the protocol fixed, on 2026-11-23, before any exp06 result was seen; those sections are unchanged.
+
+## Results (added 2026-11-24, after the run)
+
+**RL beats the classical catcher. The delay did not break RL.** Test throws 10000–14999, each controller run once:
+
+| Controller | Catch | 95% CI |
+|---|---|---|
+| **rl** (snapshot at 19M steps, picked on validation) | **94.0%** (4699/5000) | 93.3–94.6% |
+| classical_multi | 85.3% (4263/5000) | 84.3–86.2% |
+| oracle | 84.0% | 83.0–85.0% |
+| classical_perfect (true ball state) | 82.9% | 81.8–83.9% |
+| rl_nodelay (exp05's policy, trained without delay) | 68.1% | 66.8–69.4% |
+| classical_single (one reading) | 26.1% | 24.9–27.4% |
+| random | 5.1% | 4.5–5.7% |
+
+- **Paired McNemar test against classical_multi:** 532 throws only RL caught, 96 only classical_multi caught, p = 4e-74. **Under the decision rule, RL beats the classical catcher.**
+- **By delay** (`figures/catch_vs_delay.png`):
+
+  | Delay (steps of 40 ms) | 0 | 1 | 2 | 3 | 4 |
+  |---|---|---|---|---|---|
+  | rl | 98.8% | 98.8% | 96.9% | 92.3% | 83.9% |
+  | classical_multi | 99.8% | 97.2% | 89.8% | 76.3% | 64.7% |
+  | classical_perfect | 99.8% | 98.2% | 88.8% | 69.5% | 59.8% |
+  | rl_nodelay | 99.8% | 96.5% | 78.1% | 47.3% | 22.3% |
+  | throws | 981 | 980 | 998 | 983 | 1058 |
+
+  - **The more delay, the bigger RL's lead.**
+  - The classical catchers do not correct for the delay, so their drop is not about reading the ball: even `classical_perfect` falls to 60%.
+  - **Training with the delay is what helps.** exp05's policy, never trained with delay, matches the others at zero delay but falls to 22% at 4 steps.
+- **The cost at zero delay** (after-the-run analysis, not part of the decision rule). On the 981 throws with no delay:
+  - RL caught 98.8%, against classical_multi's 99.8% (12 vs 2 discordant throws, p = 0.013).
+  - On the same throws, exp05's RL caught 99.7% (p = 0.035).
+  - The policy cannot see the delay, so it plays it safe on every throw, and that costs about 1% when there is none.
+- **Why exp03 and exp04 failed:** not because of the delay. With exp05's code and PPO settings, PPO learns the delayed task:
+  - 99.5% on the aim-point check (`sanity.txt`);
+  - 94.0% on the full task.
+
+  exp04's RL already caught only ~10% on its zero-delay throws.
+- **Caveat for the report:** the RL policy and classical_multi are equally blind to the delay, but only RL can learn to anticipate it. A classical catcher that knows the delay and plans that many steps ahead would be a stronger baseline. It was not tested.
+- **One training seed.** RL did well, so the seed is not a worry for the "does delay break RL" question. A second seed would show how much the 94% varies from run to run.
+- **Secondary measures,** not part of the decision rule (`figures/how_they_move.png`). Compared with classical_multi, RL has:
+  - far fewer IK failures: 0.06 vs 1.61 per throw;
+  - less hoop travel: 0.78 vs 0.97 m;
+  - slightly smaller action changes: 0.86 vs 0.91.
+- **Where RL misses** (`figures/misses_map.png`):
+  - 56% of its misses were aimed more than 0.3 m to the side, where 18% of all throws land.
+  - 82% had a delay of 3 or 4 steps, against 41% of all throws.
+  - 92% of the misses are the ball hitting the floor.
+- **Training** (`training_curves.png`, `figures/learning_curve.png`):
+  - **No under-fitting:** above classical_multi's 85% on validation from ~9M steps.
+  - **No over-fitting:** validation stays at or above the training catch rate throughout.
+  - **Stable:** 91–95% on validation from 9M to 25M steps.
+  - **Slower than exp05,** which reached 98% by 5M.
+  - The KL stays near 0.02, below the 0.032 early-stop line. The exploration std ends at 0.17.
+- **Plotting change after the run:** `plot_results.py` draws smaller miss markers when there are more than 50 misses, so the exp06 misses map is readable. exp05's figures are unchanged. Training, the checkpoint pick and the test run were not touched.
+
+## Where to find everything
+
+- **In git** (branch `larry-ball-noise`, folder `catch_it/results/exp06_ball_noise_delay/`):
+  - this README;
+  - `summary.md`, the full tables;
+  - `figures/`, the report figures, including `catch_vs_delay.png`;
+  - `training_curves.png`, every training signal;
+  - `validation.md` and `picked.txt`;
+  - `sanity.txt` and `sanity_curves.png`;
+  - `rl_policy.pth`;
+  - one CSV and one JSON per controller.
+- **Only on the training machine** (git-ignored, under `catch_it/`):
+  - `outputs/rl_exp06/2026-11-24/11-25-02/`: the run, with all snapshots in `nn/`, TensorBoard in `tb/`, `config.yaml` and `git.txt`;
+  - `outputs/rl_exp06/train.log`;
+  - `outputs/exp06_val/`: validation results per snapshot, plus classical_multi on the validation throws;
+  - `outputs/exp06_sanity/`: the aim-point check run;
+  - `pipeline.log` in this folder.
+- **Redraw the figures:**
+  - `python plot_results.py --exp exp06_ball_noise_delay --val_ref outputs/exp06_val/val_ref/classical_multi.json`
 
 ## Why
 

@@ -208,7 +208,9 @@ def fig_misses(runs, out_dir):
             continue
         miss = runs[c].set_index("seed")["success"] == 0
         idx = base["seed"].map(miss).fillna(False).values.astype(bool)
-        kw = dict(s=55, marker=m, color=COLOR[c], edgecolors=SURFACE, linewidths=1.2, zorder=3)
+        many = idx.sum() > 50                     # exp06 has hundreds of misses: smaller marks, rl on top
+        kw = dict(s=14 if many else 55, marker=m, color=COLOR[c], edgecolors=SURFACE,
+                  linewidths=0.5 if many else 1.2, zorder=4 if c == "rl" else 3)
         ax.scatter(tx[idx], ty[idx], **kw)
         ax2.scatter(base["target_r"][idx], base["vel_noise_std"][idx], **kw)
         handles.append(plt.Line2D([], [], color=COLOR[c], marker=m, linestyle="", markersize=7,

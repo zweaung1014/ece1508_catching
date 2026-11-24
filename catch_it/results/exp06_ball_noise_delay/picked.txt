@@ -1,0 +1,1 @@
+BEST /home/zweminhtetaung/ece1508/catch_it/outputs/rl_exp06/2026-11-24/11-25-02/nn/ep_2375_step_0019m_reward_95.48.pth 0.9520
