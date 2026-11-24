@@ -13,7 +13,17 @@ Modes:
 - "multi_read":    re-fit the parabola to every read since release, every control step (closed loop).
 - "perfect_state": like single_read, but the path comes from the true release state, gravity, drag and
                    wind (exact prediction, so its misses come from planning and the arm only).
-single_read and multi_read assume no drag and no wind.
+- "multi_cmd":     multi_read, but the hoop is steered from the pose the catcher already commanded (the IK target it
+                   sent last) instead of the measured hoop pose. Under action delay the measured hoop lags the
+                   commands still in the pipeline, so steering from it re-sends the same move every step and
+                   overshoots; steering from the last command sends each move once. Needs no knowledge of the delay.
+- "multi_predict": multi_cmd, and the catch-point planning allows for CCfg.assumed_delay_steps of delay (the robot's
+                   spec: the middle of its known 0-4 step range): a catch point must be reachable that much later,
+                   and the catch time is committed that much earlier.
+- "multi_known_delay": multi_predict with the throw's true delay (handed over by the evaluator). Not a fair
+                   competitor (RL cannot see the delay); a ceiling for what knowing the delay is worth.
+single_read and the multi_* modes assume no drag and no wind. The multi_cmd/predict/known_delay modes (exp07) read
+their own last command, which any real controller has; it says nothing about the ball or the delay.
 
 Prediction: Eqs. (1)-(3) of Campana & Laumond (2016), see ballistic.py.
 Settings: configs/env/ClassicalCfg.py.
@@ -25,7 +35,9 @@ import configs.env.DcmmCfg as DcmmCfg
 import configs.env.ClassicalCfg as CCfg
 from gym_dcmm.classical.ballistic import DragPath, fit_parabola
 
-MODES = ["single_read", "multi_read", "perfect_state"]
+MODES = ["single_read", "multi_read", "perfect_state", "multi_cmd", "multi_predict", "multi_known_delay"]
+MULTI = ["multi_read", "multi_cmd", "multi_predict", "multi_known_delay"]       # re-fit to every read
+FROM_COMMAND = ["multi_cmd", "multi_predict", "multi_known_delay"]              # steer from the last command
 
 
 def _angle_between(a, b):
@@ -44,6 +56,8 @@ class ClassicalCatcher:
         if mode not in MODES:
             raise ValueError("Invalid mode: {}".format(mode))
         self.mode = mode
+        self.multi = mode in MULTI
+        self.from_command = mode in FROM_COMMAND
         self.dt = dt
         self.model_arm = model_arm
         self.data_arm = mujoco.MjData(model_arm)
@@ -60,6 +74,8 @@ class ClassicalCatcher:
         self.parabola = None
         self.plan = None            # dict(t, p, n, slack, feasible)
         self.ready = None           # (p, n) of the ready pose
+        # Delay (s) the catch-point planning allows for: 0, the spec's assumed delay, or (known_delay) the true one
+        self.plan_delay = CCfg.assumed_delay_steps * self.dt if self.mode == "multi_predict" else 0.0
         # Diagnostics (read by the evaluator)
         self.log = {
             "release_detect_time": np.nan, "decision_time": np.nan, "n_reads": 0, "n_reselect": 0,
@@ -68,12 +84,17 @@ class ClassicalCatcher:
         }
 
     # ------------------------------------------------------------------ main entry
-    def act(self, obs, privileged=None):
+    def act(self, obs, privileged=None, command=None):
         """
         Map one observation to an action.
-        privileged: only for mode "perfect_state", dict(p0, v0, g, k, a_wind, t_throw) in the arm-base frame
-                    (k = drag rate, damping / mass; a_wind = wind force / mass).
+        privileged: mode "perfect_state": dict(p0, v0, g, k, a_wind, t_throw) in the arm-base frame
+                    (k = drag rate, damping / mass; a_wind = wind force / mass);
+                    mode "multi_known_delay": dict(delay_steps) of this throw.
+        command:    modes in FROM_COMMAND: (hoop center, link6 rotation) of the IK target the catcher's last
+                    action produced (arm-base frame), i.e. where it has already told the hoop to go.
         """
+        if self.mode == "multi_known_delay":
+            self.plan_delay = privileged["delay_steps"] * self.dt
         t = self.k * self.dt
         self.k += 1
         p_obs = np.asarray(obs["object"]["pos3d"], dtype=np.float64)
@@ -100,10 +121,13 @@ class ClassicalCatcher:
             self.t_vel.append(t); self.v_reads.append(v_obs)
             self._update_plan(t, hoop_pos, R_hoop[:, 2], privileged)
 
+        # Steer from the measured hoop pose, or (FROM_COMMAND) from the pose already commanded
+        ref_pos, ref_R = (np.asarray(command[0], dtype=np.float64), np.asarray(command[1], dtype=np.float64)) \
+            if self.from_command else (hoop_pos, R_hoop)
         if self.plan is not None:
-            return self._servo(hoop_pos, R_hoop, self.plan["p"], self.plan["n"])
+            return self._servo(ref_pos, ref_R, self.plan["p"], self.plan["n"])
         if self.ready is not None:
-            return self._servo(hoop_pos, R_hoop, *self.ready)
+            return self._servo(ref_pos, ref_R, *self.ready)
         return np.zeros(5)
 
     # ------------------------------------------------------------------ prediction + planning
@@ -147,7 +171,8 @@ class ClassicalCatcher:
             in_region = self._in_region(P)
             dist = np.linalg.norm(P - hoop_pos, axis=1)
             tilt = np.arctan2(np.linalg.norm(np.cross(hoop_axis, N), axis=1), N @ hoop_axis)
-            t_need = np.maximum(dist / CCfg.hoop_speed, tilt / CCfg.hoop_tilt_rate) + CCfg.settle_time
+            t_need = np.maximum(dist / CCfg.hoop_speed, tilt / CCfg.hoop_tilt_rate) + CCfg.settle_time \
+                + self.plan_delay                    # the arm starts moving that much later
             return P, N, in_region, dist, tilt, (ts - t_now) - t_need
 
         def pack(ts, P, N, in_region, slack, i):
@@ -155,12 +180,12 @@ class ClassicalCatcher:
                     "feasible": bool(in_region[i] and slack[i] >= 0), "in_region": bool(in_region[i])}
 
         # Multi-read: keep the current catch time unless it became unusable (avoids target jumps)
-        if keep_t is not None and self.mode == "multi_read":
+        if keep_t is not None and self.multi:
             if keep_t <= t_now:
                 return self.plan                     # the ball is due now: hold still
             ts = np.array([keep_t])
             P, N, in_region, _, _, slack = evaluate(ts)
-            if keep_t - t_now < CCfg.commit_time or (in_region[0] and slack[0] >= CCfg.replan_slack):
+            if keep_t - t_now < CCfg.commit_time + self.plan_delay or (in_region[0] and slack[0] >= CCfg.replan_slack):
                 refined = pack(ts, P, N, in_region, slack, 0)
                 # Slack shrinks as the deadline nears; report the values from when this catch time was chosen
                 refined["slack"], refined["feasible"] = self.plan["slack"], self.plan["feasible"]

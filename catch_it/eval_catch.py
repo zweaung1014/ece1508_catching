@@ -3,7 +3,7 @@ Author: Zwe Min Htet Aung
 ABOUT: evaluate any HoopCatch controller on a fixed list of seeds, so every controller faces exactly the
 same throws (same seed -> same throw, ball, disturbances, PID gains and noise sequence).
 The env runs as configured in DcmmCfg; every throw draws its own ball noise levels, PID gains and action delay
-(exp05: no delay; exp06: 0-4 steps; no drag or wind, their columns stay at 0), and each CSV row logs the values it got. Writes one CSV row per episode, plus a JSON file
+(exp05: no delay; exp06 and exp07: 0-4 steps; no drag or wind, their columns stay at 0), and each CSV row logs the values it got. Writes one CSV row per episode, plus a JSON file
 with the run settings (env and catcher config, git commit).
 
 Controllers:
@@ -13,13 +13,18 @@ Controllers:
   classical_single  parabola from one read after release, open loop on the ball
   classical_multi   parabola re-fitted to every read, re-planned every step
   classical_perfect diagnostic: path from the true release state, gravity, drag and wind
+  classical_cmd     classical_multi steered from its own last command (exp07: does not re-send moves under delay)
+  classical_predict classical_cmd that also plans for the delay given in the robot's spec (ClassicalCfg)
+  classical_known_delay  classical_predict told each throw's true delay (privileged ceiling, not a fair competitor)
 
 Usage (from catch_it/, env active):
   python eval_catch.py --exp exp03_harder --controller classical_multi         # test seeds 10000-14999
   python eval_catch.py --exp exp03_harder --controller rl --checkpoint outputs/<run>/nn/best.pth
   python eval_catch.py --exp scratch --controller oracle --seeds 0:500          # validation seeds
   python eval_catch.py --exp scratch --controller classical_single --seeds 10000:10010 --viewer --workers 1
+  python eval_catch.py --exp scratch --controller classical_cmd --ccfg_json results/exp07_classical_delay/classical_tuned.json
 Output: results/<exp>/<controller>[_<tag>].csv and .json
+--ccfg_json: ClassicalCfg overrides per controller, {"classical_cmd": {"settle_time": 0.05, ...}, ...} (exp07 tuning)
 """
 import os, sys
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -37,7 +42,23 @@ import numpy as np
 import configs.env.DcmmCfg as DcmmCfg
 import configs.env.ClassicalCfg as ClassicalCfg
 
-CONTROLLERS = ["random", "oracle", "rl", "classical_single", "classical_multi", "classical_perfect"]
+CLASSICAL_MODES = {"classical_single": "single_read", "classical_multi": "multi_read",
+                   "classical_perfect": "perfect_state", "classical_cmd": "multi_cmd",
+                   "classical_predict": "multi_predict", "classical_known_delay": "multi_known_delay"}
+CONTROLLERS = ["random", "oracle", "rl"] + list(CLASSICAL_MODES)
+
+
+def apply_ccfg(controller, ccfg_json):
+    """Set the ClassicalCfg overrides stored for this controller in ccfg_json (if any); returns them."""
+    if not ccfg_json:
+        return {}
+    with open(ccfg_json) as f:
+        over = json.load(f).get(controller, {})
+    for k, v in over.items():
+        if not hasattr(ClassicalCfg, k):
+            raise KeyError("ClassicalCfg has no setting " + k)
+        setattr(ClassicalCfg, k, v)
+    return over
 TEST_SEEDS = (10000, 15000)
 OUTCOME_NAMES = ["none", "catch", "ball_floor", "ball_robot", "collision", "timeout"]
 
@@ -120,12 +141,18 @@ class ClassicalController:
         self.catcher.reset()
 
     def act(self, obs, env):
-        privileged = None
+        privileged, command = None, None
         if self.mode == "perfect_state" and env.throw_time is not None:
             privileged = {"p0": env.object_pos3d - env.arm_base_pos, "v0": env.object_vel6d[:3].copy(),
                           "g": -env.Dcmm.model.opt.gravity[2], "k": env.object_damping / env.object_mass,
                           "a_wind": env.wind_force / env.object_mass, "t_throw": env.throw_time}
-        return self.catcher.act(obs, privileged)
+        if self.mode == "multi_known_delay":
+            privileged = {"delay_steps": env.act_delay_steps}
+        if self.catcher.from_command:
+            # The IK target the catcher's last action produced (the controller's own command, not a sensor)
+            center, rot = env.Dcmm.get_target_hoop_pose()
+            command = (center.copy(), rot.copy())
+        return self.catcher.act(obs, privileged, command)
 
 
 def make_controller(name, checkpoint):
@@ -135,8 +162,7 @@ def make_controller(name, checkpoint):
         return OracleController()
     if name == "rl":
         return RLController(checkpoint)
-    return ClassicalController({"classical_single": "single_read", "classical_multi": "multi_read",
-                                "classical_perfect": "perfect_state"}[name])
+    return ClassicalController(CLASSICAL_MODES[name])
 
 
 # ---------------------------------------------------------------------------- episodes
@@ -235,7 +261,8 @@ def run_episode(env, ctrl, seed, controller_name):
 _W = {}
 
 
-def _init_worker(controller, checkpoint, viewer):
+def _init_worker(controller, checkpoint, viewer, ccfg_json=""):
+    apply_ccfg(controller, ccfg_json)
     import contextlib, io
     with contextlib.redirect_stdout(io.StringIO()):   # the env and the normalizer print on construction
         from gym_dcmm.envs.DcmmVecEnv import DcmmVecEnv
@@ -295,7 +322,9 @@ def main():
     parser.add_argument("--viewer", action="store_true", help="watch in the MuJoCo viewer (forces --workers 1)")
     parser.add_argument("--tag", default="", help="suffix of the output file name")
     parser.add_argument("--out_dir", default=os.path.join(CATCH_IT, "results"))
+    parser.add_argument("--ccfg_json", default="", help="ClassicalCfg overrides per controller (exp07 tuning)")
     args = parser.parse_args()
+    ccfg_over = apply_ccfg(args.controller, args.ccfg_json)   # here too, so the .json records them
     if args.controller == "rl" and not args.checkpoint:
         parser.error("--controller rl needs --checkpoint")
     if args.checkpoint:
@@ -310,7 +339,7 @@ def main():
     t0 = time.time()
     rows = []
     if workers == 1:
-        _init_worker(args.controller, args.checkpoint, args.viewer)
+        _init_worker(args.controller, args.checkpoint, args.viewer, args.ccfg_json)
         for i, s in enumerate(seeds):
             rows.append(run_episode(_W["env"], _W["ctrl"], s, args.controller))
             print("seed {}: {} | catch rate {:.3f} ({}/{})".format(
@@ -320,7 +349,7 @@ def main():
         chunks = [list(c) for c in np.array_split(seeds, n_chunks) if len(c)]
         ctx = mp.get_context("spawn")
         with ctx.Pool(workers, initializer=_init_worker,
-                      initargs=(args.controller, args.checkpoint, False)) as pool:
+                      initargs=(args.controller, args.checkpoint, False, args.ccfg_json)) as pool:
             for chunk_rows in pool.imap_unordered(_run_chunk, chunks):
                 rows.extend(chunk_rows)
                 print("{}/{} episodes | catch rate {:.3f} | {:.0f} s".format(
@@ -342,6 +371,7 @@ def main():
         "catch_rate": float(np.mean([r["success"] for r in rows])),
         "env_cfg": cfg_dict(DcmmCfg),
         "classical_cfg": cfg_dict(ClassicalCfg),
+        "classical_overrides": ccfg_over, "ccfg_json": args.ccfg_json,
     }
     with open(os.path.join(out_dir, name + ".json"), "w") as f:
         json.dump(meta, f, indent=2)

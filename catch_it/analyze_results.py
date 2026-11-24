@@ -24,7 +24,8 @@ import pandas as pd
 from scipy.stats import binom
 
 CATCH_IT = os.path.dirname(os.path.abspath(__file__))
-ORDER = ["random", "classical_single", "classical_multi", "rl", "classical_perfect", "oracle"]
+ORDER = ["random", "classical_single", "classical_multi", "classical_cmd", "classical_predict", "rl",
+         "classical_known_delay", "classical_perfect", "oracle"]
 OUTCOMES = ["catch", "ball_floor", "ball_robot", "collision", "timeout"]
 # Thresholds for attributing a classical miss (checked in this order)
 MISS_PRED = 0.06    # m, predicted catch point off the true path by more than this

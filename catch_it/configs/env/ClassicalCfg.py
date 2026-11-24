@@ -59,3 +59,7 @@ ready_pose = True
 ready_r = 0.5           # m from the arm base, straight ahead (+y)
 ready_z = 0.55          # m above the arm base
 ready_elevation = np.radians(45.0)  # hoop axis elevation; the axis points back toward the launch point
+
+## Action delay the multi_predict catcher plans for (control steps of 40 ms), from the robot's spec: the delay is
+# known to lie in 0-4 steps, and 2 is the middle. exp07 tunes it on the validation throws.
+assumed_delay_steps = 2

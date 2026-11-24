@@ -13,10 +13,14 @@ Colors follow the controller in every figure: rl blue, classical_multi orange, c
 (exp06: exp05's policy, trained without delay) is the same method, so it keeps rl's blue: a dashed line with hollow
 markers in the line plots, a lighter blue bar (step 250) in the bar chart, and always a text label. A fourth hue
 was tried and failed the validator against these three (yellow, magenta, red, green, violet).
+exp07 follows the same rule: RL seeds 2 and 3 keep rl's blue (thin, lighter lines; lighter bars), and the
+delay-handling classical catchers keep classical_multi's orange (the best fair one solid, classical_multi then
+dashed with hollow markers); classical_known_delay (a privileged ceiling) is gray. Every line is direct-labeled.
 
 Usage (from catch_it/):
   python plot_results.py --exp exp05_ball_noise --val_ref outputs/exp05_val/val_ref/classical_multi.json
   python plot_results.py --exp exp06_ball_noise_delay --val_ref outputs/exp06_val/val_ref/classical_multi.json
+  python plot_results.py --exp exp07_classical_delay        # reads best_fair.txt (tools/tune_classical.py)
 """
 import argparse
 import json
@@ -33,17 +37,24 @@ from analyze_results import wilson
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 MUTED = "#a3a29c"                     # controllers shown for context only
 COLOR = {"rl": "#2a78d6", "classical_multi": "#eb6834", "classical_single": "#1baf7a",
-         "rl_nodelay": "#2a78d6"}
-BAR_COLOR = {"rl_nodelay": "#86b6ef"}    # bar chart only: lighter step of rl's blue
-ORDER = ["rl", "rl_nodelay", "classical_multi", "classical_perfect", "oracle", "classical_single", "random"]
+         "rl_nodelay": "#2a78d6", "rl_s2": "#2a78d6", "rl_s3": "#2a78d6",
+         "classical_cmd": "#eb6834", "classical_predict": "#eb6834"}
+BAR_COLOR = {"rl_nodelay": "#86b6ef", "rl_s2": "#86b6ef", "rl_s3": "#86b6ef"}   # bars: lighter step of rl's blue
+ORDER = ["rl", "rl_s2", "rl_s3", "rl_nodelay", "classical_cmd", "classical_predict", "classical_multi",
+         "classical_known_delay", "classical_perfect", "oracle", "classical_single", "random"]
 DESC = {"rl": "RL (PPO, one noisy frame)",
+        "rl_s2": "RL, training seed 2", "rl_s3": "RL, training seed 3",
+        "classical_cmd": "classical_cmd (steers from its own command)",
+        "classical_predict": "classical_predict (also plans for the delay)",
+        "classical_known_delay": "classical_known_delay (told the delay)",
         "rl_nodelay": "RL, exp05 policy (trained without delay)",
         "classical_multi": "classical_multi (fits all readings)",
         "classical_perfect": "classical_perfect (true ball state)",
         "oracle": "oracle (knows the aim point)",
         "classical_single": "classical_single (one reading)",
         "random": "random actions"}
-MARK = {"rl": "o", "classical_multi": "^", "classical_single": "s", "rl_nodelay": "o"}   # same marker everywhere
+MARK = {"rl": "o", "classical_multi": "^", "classical_single": "s", "rl_nodelay": "o",
+        "classical_cmd": "^", "classical_predict": "^", "classical_known_delay": "D", "classical_perfect": "D"}   # same marker everywhere
 DODGE = {"rl": -0.012, "classical_multi": 0.012}                     # sideways offset, fraction of the x range
 DPI = 200
 
@@ -144,16 +155,28 @@ def spread(ys, gap):
     return out
 
 
-def fig_catch_vs_delay(runs, out_dir):
-    """Catch rate per action delay step (0-4 steps of 40 ms): the learned and the classical catchers."""
-    show = [c for c in ["rl", "rl_nodelay", "classical_multi", "classical_perfect"] if c in runs]
+def fig_catch_vs_delay(runs, out_dir, best_fair=""):
+    """Catch rate per action delay step (0-4 steps of 40 ms): the learned and the classical catchers.
+    exp07 (best_fair given): RL seeds 1-3, classical_multi, the best fair classical catcher and the known-delay ceiling."""
+    if best_fair:
+        show = [c for c in ["rl", "rl_s2", "rl_s3", best_fair, "classical_multi", "classical_known_delay"] if c in runs]
+    else:
+        show = [c for c in ["rl", "rl_nodelay", "classical_multi", "classical_perfect"] if c in runs]
     if not show or runs[show[0]]["act_delay_steps"].nunique() < 2:
         return
+    orange = COLOR["classical_multi"]
     style_of = {"rl": dict(color=COLOR["rl"], linestyle="-", mfc=COLOR["rl"]),
                 "rl_nodelay": dict(color=COLOR["rl"], linestyle="--", mfc=SURFACE),
-                "classical_multi": dict(color=COLOR["classical_multi"], linestyle="-", mfc=COLOR["classical_multi"]),
-                "classical_perfect": dict(color=MUTED, linestyle=":", mfc=MUTED)}
-    marker = {"classical_perfect": "D"}
+                "rl_s2": dict(color=COLOR["rl"], linestyle="--", mfc=SURFACE, thin=True),
+                "rl_s3": dict(color=COLOR["rl"], linestyle=":", mfc=SURFACE, thin=True),
+                "classical_multi": dict(color=orange, linestyle="--" if best_fair and best_fair != "classical_multi"
+                                        else "-", mfc=SURFACE if best_fair and best_fair != "classical_multi"
+                                        else orange),
+                "classical_perfect": dict(color=MUTED, linestyle=":", mfc=MUTED),
+                "classical_known_delay": dict(color=MUTED, linestyle=":", mfc=MUTED)}
+    if best_fair and best_fair != "classical_multi":
+        style_of[best_fair] = dict(color=orange, linestyle="-", mfc=orange)
+    marker = {"classical_perfect": "D", "classical_known_delay": "D"}
     delays = np.sort(runs[show[0]]["act_delay_steps"].unique())
     fig, ax = plt.subplots(figsize=(8, 4.4), facecolor=SURFACE)
     style(ax, "Catch rate by action delay, test throws (bands: 95% CI)")
@@ -161,13 +184,15 @@ def fig_catch_vs_delay(runs, out_dir):
     for c in show:
         r = np.array([rate(runs[c][runs[c]["act_delay_steps"] == d]) for d in delays])
         st = style_of[c]
-        ax.fill_between(delays, 100 * r[:, 1], 100 * r[:, 2], color=st["color"], alpha=0.14, linewidth=0)
-        ax.plot(delays, 100 * r[:, 0], color=st["color"], linestyle=st["linestyle"], linewidth=2,
-                marker=marker.get(c, MARK.get(c, "o")), markersize=7, markerfacecolor=st["mfc"],
+        if not st.get("thin"):
+            ax.fill_between(delays, 100 * r[:, 1], 100 * r[:, 2], color=st["color"], alpha=0.14, linewidth=0)
+        ax.plot(delays, 100 * r[:, 0], color=st["color"], linestyle=st["linestyle"],
+                linewidth=1.2 if st.get("thin") else 2, alpha=0.8 if st.get("thin") else 1,
+                marker=marker.get(c, MARK.get(c, "o")), markersize=5 if st.get("thin") else 7, markerfacecolor=st["mfc"],
                 markeredgecolor=st["color"] if st["mfc"] == SURFACE else SURFACE, markeredgewidth=1.5,
                 zorder=3 if c.startswith("rl") else 2)
         ends.append(100 * r[-1, 0])
-    for c, y, ly in zip(show, ends, spread(ends, 6.0)):
+    for c, y, ly in zip(show, ends, spread(ends, 4.5 if len(show) > 4 else 6.0)):
         ax.annotate(c, (delays[-1], y), xytext=(delays[-1] + 0.12, ly), textcoords="data",
                     fontsize=8, color=INK, va="center",
                     arrowprops=dict(arrowstyle="-", color=GRID, linewidth=0.8) if abs(ly - y) > 1 else None)
@@ -179,7 +204,8 @@ def fig_catch_vs_delay(runs, out_dir):
     ax.set_xlabel("action delay (control steps), drawn per throw; n = test throws with that delay",
                   color=INK2, fontsize=8)
     ax.set_ylabel("catch rate (%)", color=INK2, fontsize=9)
-    handles = [plt.Line2D([], [], color=style_of[c]["color"], linestyle=style_of[c]["linestyle"], linewidth=2,
+    handles = [plt.Line2D([], [], color=style_of[c]["color"], linestyle=style_of[c]["linestyle"],
+                          linewidth=1.2 if style_of[c].get("thin") else 2,
                           marker=marker.get(c, MARK.get(c, "o")), markerfacecolor=style_of[c]["mfc"],
                           label=DESC[c]) for c in show]
     fig.legend(handles=handles, fontsize=8, frameon=False, loc="lower center", ncol=2, labelcolor=INK)
@@ -305,7 +331,9 @@ def main():
         picked = os.path.basename(open(os.path.join(res_dir, "picked.txt")).read().split()[1])
     fig_catch_rates(runs, out_dir)
     fig_catch_vs_noise(runs, out_dir)
-    fig_catch_vs_delay(runs, out_dir)
+    best_fair_txt = os.path.join(res_dir, "best_fair.txt")
+    best_fair = open(best_fair_txt).read().strip() if os.path.exists(best_fair_txt) else ""
+    fig_catch_vs_delay(runs, out_dir, best_fair)
     if "rl" in runs:
         fig_misses(runs, out_dir)
     fig_motion(runs, out_dir)
