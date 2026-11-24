@@ -123,8 +123,11 @@ k_obs_object_vel = np.array([0.1, 0.4])
 ## No multiplicative actuator noise
 k_act = 0.0
 ## Action Delay
+# Length of the joint-target buffer, drawn per throw: 1 = the arm follows the latest command,
+# n = the command from n - 1 control steps (40 ms each) ago. exp06: 0-4 steps (0-160 ms), the range of exp03
+# and exp04 (larry-catch). exp05 had [1] (no delay).
 act_delay = {
-    'arm': [1,],
+    'arm': [1, 2, 3, 4, 5],
 }
 
 ## Define PID params for the arm.

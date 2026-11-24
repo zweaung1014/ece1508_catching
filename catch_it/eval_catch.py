@@ -2,8 +2,8 @@
 Author: Zwe Min Htet Aung
 ABOUT: evaluate any HoopCatch controller on a fixed list of seeds, so every controller faces exactly the
 same throws (same seed -> same throw, ball, disturbances, PID gains and noise sequence).
-The env runs as configured in DcmmCfg; every throw draws its own ball noise levels and PID gains (exp05:
-no drag, wind or delay; their columns stay at 0), and each CSV row logs the values it got. Writes one CSV row per episode, plus a JSON file
+The env runs as configured in DcmmCfg; every throw draws its own ball noise levels, PID gains and action delay
+(exp05: no delay; exp06: 0-4 steps; no drag or wind, their columns stay at 0), and each CSV row logs the values it got. Writes one CSV row per episode, plus a JSON file
 with the run settings (env and catcher config, git commit).
 
 Controllers:

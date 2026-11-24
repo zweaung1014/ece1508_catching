@@ -3,8 +3,8 @@ Author: Zwe Min Htet Aung
 ABOUT: checks of the exp05 env (Pengze's env plus per-throw ball sensor noise) and of the RL evaluation.
 1. The ball noise std of every throw is inside the DcmmCfg ranges, is the same for the same seed, and
    changes between throws. Arm and hoop readings stay exact.
-2. With the ball noise ranges set to zero, the env is Pengze's original env: a fixed-action rollout gives the
-   same observations, rewards and outcome as the reference recorded at his commit 70a1589
+2. With the ball noise ranges set to zero and no action delay, the env is Pengze's original env: a fixed-action
+   rollout gives the same observations, rewards and outcome as the reference recorded at his commit 70a1589
    (tests/make_pengze_env_reference.py).
 3. eval_catch.RLController, loading a checkpoint saved by the trainer, takes the same action as the
    trainer's own model_act(inference=True) on a real rollout.
@@ -40,8 +40,10 @@ def test_noise_draws():
 
 def test_zero_noise_is_pengze_env():
     ref = np.load(REFERENCE)
-    saved = DcmmCfg.k_obs_object, DcmmCfg.k_obs_object_vel
+    saved = DcmmCfg.k_obs_object, DcmmCfg.k_obs_object_vel, DcmmCfg.act_delay
+    # Ball noise off and no action delay (exp06 turns the delay on in DcmmCfg; Pengze's env has none)
     DcmmCfg.k_obs_object, DcmmCfg.k_obs_object_vel = np.zeros(2), np.zeros(2)
+    DcmmCfg.act_delay = {"arm": [1]}
     try:
         env = make_env()
         for s in SEEDS:
@@ -51,8 +53,8 @@ def test_zero_noise_is_pengze_env():
             assert np.allclose(rewards, ref["rew_%d" % s], atol=1e-9), "seed {}: rewards differ".format(s)
             assert outcome == int(ref["outcome_%d" % s])
     finally:
-        DcmmCfg.k_obs_object, DcmmCfg.k_obs_object_vel = saved
-    print("zero noise = Pengze's env: {} reference episodes identical".format(len(SEEDS)))
+        DcmmCfg.k_obs_object, DcmmCfg.k_obs_object_vel, DcmmCfg.act_delay = saved
+    print("zero noise and no delay = Pengze's env: {} reference episodes identical".format(len(SEEDS)))
 
 
 def test_eval_matches_trainer():

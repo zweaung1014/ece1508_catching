@@ -4,14 +4,19 @@ ABOUT: report figures for one experiment: its test results (eval_catch.py CSVs i
 training curves of its RL run (the CSVs plot_training.py wrote). Writes PNGs into results/<exp>/figures/:
   test_catch_rates.png  catch rate of every controller on the test throws, with 95% CIs
   catch_vs_noise.png    catch rate vs the ball's position / velocity noise level: rl and the classical catchers
+  catch_vs_delay.png    catch rate per action delay step (only when the delay varies, exp06 on)
   misses_map.png        where the missed throws were aimed (top view) and how noisy their ball readings were
   how_they_move.png     IK failures, hoop travel and action change per throw (secondary; not in the decision rule)
   learning_curve.png    the RL run's training vs validation catch rate, with the reference catcher
 Colors follow the controller in every figure: rl blue, classical_multi orange, classical_single aqua, others gray
-(dataviz reference palette, light mode; validated all-pairs: CVD dE 9.2, normal-vision dE 24.0).
+(dataviz reference palette, light mode; validated all-pairs: CVD dE 9.2, normal-vision dE 24.0). rl_nodelay
+(exp06: exp05's policy, trained without delay) is the same method, so it keeps rl's blue: a dashed line with hollow
+markers in the line plots, a lighter blue bar (step 250) in the bar chart, and always a text label. A fourth hue
+was tried and failed the validator against these three (yellow, magenta, red, green, violet).
 
 Usage (from catch_it/):
   python plot_results.py --exp exp05_ball_noise --val_ref outputs/exp05_val/val_ref/classical_multi.json
+  python plot_results.py --exp exp06_ball_noise_delay --val_ref outputs/exp06_val/val_ref/classical_multi.json
 """
 import argparse
 import json
@@ -27,15 +32,18 @@ from analyze_results import wilson
 
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 MUTED = "#a3a29c"                     # controllers shown for context only
-COLOR = {"rl": "#2a78d6", "classical_multi": "#eb6834", "classical_single": "#1baf7a"}
-ORDER = ["rl", "classical_multi", "classical_perfect", "oracle", "classical_single", "random"]
+COLOR = {"rl": "#2a78d6", "classical_multi": "#eb6834", "classical_single": "#1baf7a",
+         "rl_nodelay": "#2a78d6"}
+BAR_COLOR = {"rl_nodelay": "#86b6ef"}    # bar chart only: lighter step of rl's blue
+ORDER = ["rl", "rl_nodelay", "classical_multi", "classical_perfect", "oracle", "classical_single", "random"]
 DESC = {"rl": "RL (PPO, one noisy frame)",
+        "rl_nodelay": "RL, exp05 policy (trained without delay)",
         "classical_multi": "classical_multi (fits all readings)",
         "classical_perfect": "classical_perfect (true ball state)",
         "oracle": "oracle (knows the aim point)",
         "classical_single": "classical_single (one reading)",
         "random": "random actions"}
-MARK = {"rl": "o", "classical_multi": "^", "classical_single": "s"}   # same marker per controller everywhere
+MARK = {"rl": "o", "classical_multi": "^", "classical_single": "s", "rl_nodelay": "o"}   # same marker everywhere
 DODGE = {"rl": -0.012, "classical_multi": 0.012}                     # sideways offset, fraction of the x range
 DPI = 200
 
@@ -76,7 +84,7 @@ def fig_catch_rates(runs, out_dir):
     for i, c in enumerate(order):
         p, lo, hi, _ = rate(runs[c])
         y = len(order) - 1 - i
-        ax.barh(y, 100 * p, height=0.62, color=COLOR.get(c, MUTED))
+        ax.barh(y, 100 * p, height=0.62, color=BAR_COLOR.get(c, COLOR.get(c, MUTED)))
         ax.errorbar(100 * p, y, xerr=[[max(0, 100 * (p - lo))], [max(0, 100 * (hi - p))]],
                     color=INK, elinewidth=1, capsize=3)
         ax.text(100 * p + 2, y, "{:.1f}%".format(100 * p), va="center", fontsize=9, color=INK)
@@ -125,6 +133,58 @@ def fig_catch_vs_noise(runs, out_dir):
     fig.legend(handles=handles, fontsize=8, frameon=False, loc="lower center", ncol=len(handles), labelcolor=INK)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     save(fig, out_dir, "catch_vs_noise.png")
+
+
+def spread(ys, gap):
+    """Label heights near ys, at least gap apart (same order as ys), so end-of-line labels do not overlap."""
+    order = np.argsort(ys)
+    out = np.array(ys, dtype=float)
+    for i in range(1, len(order)):
+        out[order[i]] = max(out[order[i]], out[order[i - 1]] + gap)
+    return out
+
+
+def fig_catch_vs_delay(runs, out_dir):
+    """Catch rate per action delay step (0-4 steps of 40 ms): the learned and the classical catchers."""
+    show = [c for c in ["rl", "rl_nodelay", "classical_multi", "classical_perfect"] if c in runs]
+    if not show or runs[show[0]]["act_delay_steps"].nunique() < 2:
+        return
+    style_of = {"rl": dict(color=COLOR["rl"], linestyle="-", mfc=COLOR["rl"]),
+                "rl_nodelay": dict(color=COLOR["rl"], linestyle="--", mfc=SURFACE),
+                "classical_multi": dict(color=COLOR["classical_multi"], linestyle="-", mfc=COLOR["classical_multi"]),
+                "classical_perfect": dict(color=MUTED, linestyle=":", mfc=MUTED)}
+    marker = {"classical_perfect": "D"}
+    delays = np.sort(runs[show[0]]["act_delay_steps"].unique())
+    fig, ax = plt.subplots(figsize=(8, 4.4), facecolor=SURFACE)
+    style(ax, "Catch rate by action delay, test throws (bands: 95% CI)")
+    ends = []
+    for c in show:
+        r = np.array([rate(runs[c][runs[c]["act_delay_steps"] == d]) for d in delays])
+        st = style_of[c]
+        ax.fill_between(delays, 100 * r[:, 1], 100 * r[:, 2], color=st["color"], alpha=0.14, linewidth=0)
+        ax.plot(delays, 100 * r[:, 0], color=st["color"], linestyle=st["linestyle"], linewidth=2,
+                marker=marker.get(c, MARK.get(c, "o")), markersize=7, markerfacecolor=st["mfc"],
+                markeredgecolor=st["color"] if st["mfc"] == SURFACE else SURFACE, markeredgewidth=1.5,
+                zorder=3 if c.startswith("rl") else 2)
+        ends.append(100 * r[-1, 0])
+    for c, y, ly in zip(show, ends, spread(ends, 6.0)):
+        ax.annotate(c, (delays[-1], y), xytext=(delays[-1] + 0.12, ly), textcoords="data",
+                    fontsize=8, color=INK, va="center",
+                    arrowprops=dict(arrowstyle="-", color=GRID, linewidth=0.8) if abs(ly - y) > 1 else None)
+    ax.set_ylim(0, 104)
+    ax.set_xlim(delays[0] - 0.2, delays[-1] + 1.1)
+    n = runs[show[0]].groupby("act_delay_steps").size()
+    ax.set_xticks(delays)
+    ax.set_xticklabels(["{}\n({} ms)\nn={}".format(d, 40 * d, n[d]) for d in delays], fontsize=8)
+    ax.set_xlabel("action delay (control steps), drawn per throw; n = test throws with that delay",
+                  color=INK2, fontsize=8)
+    ax.set_ylabel("catch rate (%)", color=INK2, fontsize=9)
+    handles = [plt.Line2D([], [], color=style_of[c]["color"], linestyle=style_of[c]["linestyle"], linewidth=2,
+                          marker=marker.get(c, MARK.get(c, "o")), markerfacecolor=style_of[c]["mfc"],
+                          label=DESC[c]) for c in show]
+    fig.legend(handles=handles, fontsize=8, frameon=False, loc="lower center", ncol=2, labelcolor=INK)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    save(fig, out_dir, "catch_vs_delay.png")
 
 
 def fig_misses(runs, out_dir):
@@ -243,6 +303,7 @@ def main():
         picked = os.path.basename(open(os.path.join(res_dir, "picked.txt")).read().split()[1])
     fig_catch_rates(runs, out_dir)
     fig_catch_vs_noise(runs, out_dir)
+    fig_catch_vs_delay(runs, out_dir)
     if "rl" in runs:
         fig_misses(runs, out_dir)
     fig_motion(runs, out_dir)

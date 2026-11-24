@@ -221,7 +221,8 @@ class DcmmVecEnv(gym.Env):
         # Ball sensor noise std of this throw (drawn per throw in random_obs_noise)
         self.k_obs_object = float(DcmmCfg.k_obs_object[0])
         self.k_obs_object_vel = float(DcmmCfg.k_obs_object_vel[0])
-        # Logged for evaluation only (eval_catch.py); this env has no air drag, no wind and no action delay
+        # Logged for evaluation only (eval_catch.py); this env has no air drag and no wind.
+        # The action delay is drawn per throw in random_delay (DcmmCfg.act_delay)
         self.object_damping = 0.0
         self.wind_force = np.zeros(3)
         self.act_delay_steps = 0
@@ -413,10 +414,11 @@ class DcmmVecEnv(gym.Env):
                                     velocity=np.zeros(6))
         # Random PID
         self.random_PID()
-        # Random Delay
-        self.random_delay()
-        # Random ball noise (drawn last, so the throw, ball and PID draws above stay the same per seed)
+        # Random ball noise (after the throw, ball and PID draws, so those stay the same per seed as in Pengze's env)
         self.random_obs_noise()
+        # Random Delay (drawn last, so a seed gets the same throw, ball, PID gains and noise levels with or
+        # without delay; with a single delay value np.random.choice draws nothing, so exp05 is unchanged)
+        self.random_delay()
         # Forward Kinematics
         mujoco.mj_forward(self.Dcmm.model, self.Dcmm.data)
         mujoco.mj_forward(self.Dcmm.model_arm, self.Dcmm.data_arm)
