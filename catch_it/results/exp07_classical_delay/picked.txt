@@ -1,0 +1,2 @@
+seed 2: BEST /home/zweminhtetaung/ece1508/catch_it/outputs/rl_exp07_s2/2026-11-25/04-41-38/nn/last.pth 0.9640
+seed 3: BEST /home/zweminhtetaung/ece1508/catch_it/outputs/rl_exp07_s3/2026-11-25/13-08-11/nn/ep_2875_step_0023m_reward_101.49.pth 0.9660

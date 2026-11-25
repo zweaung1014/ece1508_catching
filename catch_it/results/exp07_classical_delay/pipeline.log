@@ -1,0 +1,130 @@
+### exp07 pipeline at commit b4f9424, 2026-11-24 14:48:07
+### 2026-11-24 14:48:07 tests
+all delay tests passed
+plan delay: multi/cmd 0, predict 2 steps, known_delay the true delay
+4-step delay, 20 cm move: command overshoot 0.0 cm from the command, 12.9 cm from the measured hoop
+classical_multi: same outcomes and lengths as exp06 on 20 test throws
+all classical delay tests passed
+### 2026-11-24 14:48:18 smoke
+data collect time: 0.925508 min
+rl train time: 0.005199 min
+all time: 0.931845 min
+rl | exp07_smoke | 20 episodes | catch rate 0.200 | {'catch': 4, 'ball_floor': 9, 'ball_robot': 7, 'collision': 0, 'timeout': 0}
+saved outputs/exp07_smoke_eval/exp07_smoke/rl.csv
+### 2026-11-24 14:49:23 tune
+classical_multi    best 0.850  {}
+classical_cmd      best 0.946  {'hoop_speed': 0.8, 'settle_time': 0.2, 'commit_time': 0.15}
+classical_predict  best 0.946  {'hoop_speed': 0.8, 'settle_time': 0.1, 'commit_time': 0.1, 'assumed_delay_steps': 1}
+BEST_FAIR classical_cmd
+### 2026-11-24 15:14:32 baselines
+classical_multi | exp07_classical_delay | 5000 episodes | catch rate 0.847 | {'catch': 4236, 'ball_floor': 598, 'ball_robot': 165, 'collision': 0, 'timeout': 1}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_multi.csv
+classical_cmd | exp07_classical_delay | 5000 episodes | catch rate 0.946 | {'catch': 4728, 'ball_floor': 234, 'ball_robot': 37, 'collision': 1, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_cmd.csv
+classical_predict | exp07_classical_delay | 5000 episodes | catch rate 0.944 | {'catch': 4722, 'ball_floor': 239, 'ball_robot': 38, 'collision': 1, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_predict.csv
+classical_known_delay | exp07_classical_delay | 5000 episodes | catch rate 0.944 | {'catch': 4722, 'ball_floor': 241, 'ball_robot': 36, 'collision': 1, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_known_delay.csv
+classical_perfect | exp07_classical_delay | 5000 episodes | catch rate 0.819 | {'catch': 4097, 'ball_floor': 704, 'ball_robot': 195, 'collision': 0, 'timeout': 4}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_perfect.csv
+oracle | exp07_classical_delay | 5000 episodes | catch rate 0.849 | {'catch': 4245, 'ball_floor': 613, 'ball_robot': 137, 'collision': 0, 'timeout': 5}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/oracle.csv
+classical_single | exp07_classical_delay | 5000 episodes | catch rate 0.264 | {'catch': 1321, 'ball_floor': 2086, 'ball_robot': 1577, 'collision': 11, 'timeout': 5}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/classical_single.csv
+random | exp07_classical_delay | 5000 episodes | catch rate 0.050 | {'catch': 248, 'ball_floor': 2519, 'ball_robot': 1905, 'collision': 327, 'timeout': 1}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/random.csv
+### 2026-11-24 15:38:58 rl_s1
+rl | exp07_classical_delay | 5000 episodes | catch rate 0.934 | {'catch': 4672, 'ball_floor': 312, 'ball_robot': 16, 'collision': 0, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/rl.csv
+### 2026-11-24 15:41:26 train_s2
+Agent Steps: 24993K | FPS: 840.6 | Last FPS: 867.6 | Collect Time: 491.7 min | Train RL Time: 3.3 min | Current Best: 104.82 | Catch: 0.953 | LR: 3.0e-04 | Sigma: 0.19
+Agent Steps: 25001K | FPS: 840.6 | Last FPS: 873.0 | Collect Time: 491.8 min | Train RL Time: 3.3 min | Current Best: 104.82 | Catch: 0.953 | LR: 3.0e-04 | Sigma: 0.19
+### 2026-11-24 23:57:12 validate_s2
+ep_125_step_0001m_reward_12.19.pth               1M  catch 0.258
+ep_250_step_0002m_reward_17.57.pth               2M  catch 0.306
+ep_375_step_0003m_reward_28.55.pth               3M  catch 0.370
+ep_500_step_0004m_reward_34.11.pth               4M  catch 0.524
+ep_625_step_0005m_reward_47.76.pth               5M  catch 0.562
+ep_750_step_0006m_reward_59.56.pth               6M  catch 0.672
+ep_875_step_0007m_reward_71.21.pth               7M  catch 0.768
+ep_1000_step_0008m_reward_82.13.pth              8M  catch 0.836
+ep_1125_step_0009m_reward_84.03.pth              9M  catch 0.874
+ep_1250_step_0010m_reward_89.86.pth             10M  catch 0.894
+ep_1375_step_0011m_reward_87.28.pth             11M  catch 0.882
+ep_1500_step_0012m_reward_93.42.pth             12M  catch 0.918
+ep_1625_step_0013m_reward_95.99.pth             13M  catch 0.936
+ep_1750_step_0014m_reward_95.82.pth             14M  catch 0.942
+ep_1875_step_0015m_reward_97.48.pth             15M  catch 0.924
+ep_2000_step_0016m_reward_95.91.pth             16M  catch 0.946
+ep_2125_step_0017m_reward_101.51.pth            17M  catch 0.946
+ep_2250_step_0018m_reward_100.79.pth            18M  catch 0.946
+ep_2375_step_0019m_reward_99.33.pth             19M  catch 0.952
+ep_2500_step_0020m_reward_103.94.pth            20M  catch 0.958
+ep_2625_step_0021m_reward_95.42.pth             21M  catch 0.944
+ep_2750_step_0022m_reward_98.83.pth             22M  catch 0.960
+ep_2875_step_0023m_reward_97.60.pth             23M  catch 0.958
+ep_3000_step_0024m_reward_98.00.pth             24M  catch 0.952
+best_reward_104.82.pth                            -  catch 0.940
+last.pth                                          -  catch 0.964
+BEST /home/zweminhtetaung/ece1508/catch_it/outputs/rl_exp07_s2/2026-11-25/04-41-38/nn/last.pth 0.9640
+classical_multi | val_ref | 500 episodes | catch rate 0.850 | {'catch': 425, 'ball_floor': 55, 'ball_robot': 19, 'collision': 0, 'timeout': 1}
+saved outputs/exp07_val/val_ref/classical_multi.csv
+saved results/exp07_classical_delay/training_curves_s2.png
+### 2026-11-25 00:05:33 test_s2
+rl | exp07_classical_delay | 5000 episodes | catch rate 0.945 | {'catch': 4725, 'ball_floor': 253, 'ball_robot': 22, 'collision': 0, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/rl_s2.csv
+### 2026-11-25 00:07:59 train_s3
+Agent Steps: 24993K | FPS: 841.6 | Last FPS: 865.9 | Collect Time: 491.2 min | Train RL Time: 3.2 min | Current Best: 105.14 | Catch: 0.933 | LR: 3.0e-04 | Sigma: 0.19
+Agent Steps: 25001K | FPS: 841.6 | Last FPS: 867.2 | Collect Time: 491.3 min | Train RL Time: 3.2 min | Current Best: 105.14 | Catch: 0.944 | LR: 3.0e-04 | Sigma: 0.19
+### 2026-11-25 08:23:10 validate_s3
+ep_125_step_0001m_reward_17.55.pth               1M  catch 0.258
+ep_250_step_0002m_reward_22.42.pth               2M  catch 0.282
+ep_375_step_0003m_reward_20.87.pth               3M  catch 0.320
+ep_625_step_0005m_reward_43.51.pth               5M  catch 0.528
+ep_750_step_0006m_reward_48.87.pth               6M  catch 0.620
+ep_875_step_0007m_reward_62.64.pth               7M  catch 0.688
+ep_1000_step_0008m_reward_70.22.pth              8M  catch 0.786
+ep_1125_step_0009m_reward_80.04.pth              9M  catch 0.860
+ep_1250_step_0010m_reward_90.43.pth             10M  catch 0.898
+ep_1375_step_0011m_reward_92.62.pth             11M  catch 0.916
+ep_1500_step_0012m_reward_95.99.pth             12M  catch 0.940
+ep_1625_step_0013m_reward_94.90.pth             13M  catch 0.908
+ep_1750_step_0014m_reward_98.69.pth             14M  catch 0.936
+ep_1875_step_0015m_reward_96.16.pth             15M  catch 0.934
+ep_2000_step_0016m_reward_95.37.pth             16M  catch 0.930
+ep_2125_step_0017m_reward_99.34.pth             17M  catch 0.930
+ep_2250_step_0018m_reward_100.16.pth            18M  catch 0.946
+ep_2375_step_0019m_reward_101.42.pth            19M  catch 0.948
+ep_2500_step_0020m_reward_100.36.pth            20M  catch 0.946
+ep_2625_step_0021m_reward_96.80.pth             21M  catch 0.934
+ep_2750_step_0022m_reward_104.11.pth            22M  catch 0.958
+ep_2875_step_0023m_reward_101.49.pth            23M  catch 0.966
+ep_3000_step_0024m_reward_100.42.pth            24M  catch 0.958
+best_reward_105.14.pth                            -  catch 0.960
+last.pth                                          -  catch 0.956
+BEST /home/zweminhtetaung/ece1508/catch_it/outputs/rl_exp07_s3/2026-11-25/13-08-11/nn/ep_2875_step_0023m_reward_101.49.pth 0.9660
+saved results/exp07_classical_delay/training_curves_s3.png
+### 2026-11-25 08:30:54 test_s3
+rl | exp07_classical_delay | 5000 episodes | catch rate 0.950 | {'catch': 4749, 'ball_floor': 235, 'ball_robot': 16, 'collision': 0, 'timeout': 0}
+saved /home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/rl_s3.csv
+### 2026-11-25 08:33:19 summary
+| controller            | n    | catch | 95% CI      | ball_floor | ball_robot | collision | timeout | rim hits/ep | IK fails/ep | hoop travel (m) | action change^2 |
+|-----------------------|------|-------|-------------|------------|------------|-----------|---------|-------------|-------------|-----------------|-----------------|
+| random                | 5000 | 5.0%  | 4.4%-5.6%   | 50.4%      | 38.1%      | 6.5%      | 0.0%    | 0.23        | 1.95        | 0.85            | 5.079           |
+| classical_single      | 5000 | 26.4% | 25.2%-27.7% | 41.7%      | 31.5%      | 0.2%      | 0.1%    | 0.66        | 2.71        | 1.00            | 0.656           |
+| classical_multi       | 5000 | 84.7% | 83.7%-85.7% | 12.0%      | 3.3%       | 0.0%      | 0.0%    | 0.46        | 1.71        | 0.96            | 0.907           |
+| classical_cmd         | 5000 | 94.6% | 93.9%-95.2% | 4.7%       | 0.7%       | 0.0%      | 0.0%    | 0.17        | 0.27        | 0.62            | 0.941           |
+| classical_predict     | 5000 | 94.4% | 93.8%-95.0% | 4.8%       | 0.8%       | 0.0%      | 0.0%    | 0.18        | 0.26        | 0.61            | 0.924           |
+| rl                    | 5000 | 93.4% | 92.7%-94.1% | 6.2%       | 0.3%       | 0.0%      | 0.0%    | 0.34        | 0.05        | 0.78            | 0.872           |
+| rl_s2                 | 5000 | 94.5% | 93.8%-95.1% | 5.1%       | 0.4%       | 0.0%      | 0.0%    | 0.28        | 0.08        | 0.77            | 0.466           |
+| rl_s3                 | 5000 | 95.0% | 94.3%-95.6% | 4.7%       | 0.3%       | 0.0%      | 0.0%    | 0.31        | 0.02        | 0.75            | 0.579           |
+| classical_known_delay | 5000 | 94.4% | 93.8%-95.0% | 4.8%       | 0.7%       | 0.0%      | 0.0%    | 0.18        | 0.26        | 0.61            | 0.920           |
+| classical_perfect     | 5000 | 81.9% | 80.8%-83.0% | 14.1%      | 3.9%       | 0.0%      | 0.1%    | 0.50        | 1.44        | 0.95            | 0.681           |
+| oracle                | 5000 | 84.9% | 83.9%-85.9% | 12.3%      | 2.7%       | 0.0%      | 0.1%    | 0.51        | 5.23        | 0.83            | 0.528           |
+
+Paired McNemar vs classical_cmd (same seeds):
+### 2026-11-25 08:33:19 figures
+saved results/exp07_classical_delay/figures/misses_map.png
+saved results/exp07_classical_delay/figures/how_they_move.png
+skip learning_curve.png: no training_curves_*.csv in results/exp07_classical_delay
+### all done: results/exp07_classical_delay/summary.md, results/exp07_classical_delay/figures/

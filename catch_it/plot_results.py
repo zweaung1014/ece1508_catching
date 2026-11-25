@@ -192,11 +192,12 @@ def fig_catch_vs_delay(runs, out_dir, best_fair=""):
                 markeredgecolor=st["color"] if st["mfc"] == SURFACE else SURFACE, markeredgewidth=1.5,
                 zorder=3 if c.startswith("rl") else 2)
         ends.append(100 * r[-1, 0])
-    for c, y, ly in zip(show, ends, spread(ends, 4.5 if len(show) > 4 else 6.0)):
+    lo = 50 if best_fair else 0            # exp07: every line stays above 60%; zoom so the end labels fit
+    for c, y, ly in zip(show, ends, spread(ends, 3.2 if best_fair else 6.0)):
         ax.annotate(c, (delays[-1], y), xytext=(delays[-1] + 0.12, ly), textcoords="data",
                     fontsize=8, color=INK, va="center",
                     arrowprops=dict(arrowstyle="-", color=GRID, linewidth=0.8) if abs(ly - y) > 1 else None)
-    ax.set_ylim(0, 104)
+    ax.set_ylim(lo, 104 if not best_fair else 102)
     ax.set_xlim(delays[0] - 0.2, delays[-1] + 1.1)
     n = runs[show[0]].groupby("act_delay_steps").size()
     ax.set_xticks(delays)

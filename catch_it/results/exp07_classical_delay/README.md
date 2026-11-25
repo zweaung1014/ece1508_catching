@@ -2,6 +2,8 @@
 
 Author: Zwe Min Htet Aung. Written on 2026-11-24, before the run; the results section is added after it.
 
+**Status:** done 2026-11-25 08:33 (setup commit `b4f9424`). **Result: RL does not beat the classical catcher once the catcher handles the delay.** 0 of 3 RL seeds win. Seed 1 is significantly worse (93.4% vs 94.6%, p = 0.0005), and seeds 2 and 3 tie (94.5% and 95.0%, p = 0.89 and 0.2).
+
 ## Why
 
 In exp06, RL (94.0%) beat `classical_multi` (85.3%) with a 0–4 step action delay (McNemar p = 4e-74). But
@@ -80,15 +82,81 @@ are fresh, so the test numbers are not affected.
    - 0 of 3, or no win in rule 1: "RL matches (or trails) a hand-designed delay fix, without anyone designing it."
 3. Nothing is re-tuned after the test.
 
+## Results (added 2026-11-25, after the run)
+
+**Tuning (validation, seeds 0–499).**
+- `classical_cmd`: best 94.6% at hoop speed 0.8, settle 0.2 s, commit 0.15 s.
+- `classical_predict`: best 94.6% at assumed delay 1 step, commit 0.1 s.
+- `classical_multi`: 85.0%.
+- The tie between `classical_cmd` and `classical_predict` went to the simpler one, so the **best fair classical
+  catcher is `classical_cmd`**.
+
+**RL checkpoints (validation).**
+
+| Seed | Picked checkpoint | Validation catch |
+|---|---|---|
+| 1 | exp06's ep_2375 | 95.2% |
+| 2 | last.pth (25M) | 96.4% |
+| 3 | ep_2875 (23M) | 96.6% |
+
+**Test throws (seeds 20000–24999), paired exact McNemar against `classical_cmd`:**
+
+| Controller | Catch | 95% CI | Only cmd caught | Only this caught | p |
+|---|---|---|---|---|---|
+| `classical_cmd` (best fair) | **94.6%** | 93.9–95.2% | | | |
+| `classical_predict` | 94.4% | 93.8–95.0% | 9 | 3 | 0.15 |
+| `classical_known_delay` (ceiling) | 94.4% | 93.8–95.0% | 13 | 7 | 0.26 |
+| `rl` (seed 1, exp06's policy) | 93.4% | 92.7–94.1% | 155 | 99 | 0.0005 |
+| `rl_s2` | 94.5% | 93.8–95.1% | 112 | 109 | 0.89 |
+| `rl_s3` | 95.0% | 94.3–95.6% | 114 | 135 | 0.2 |
+| `classical_multi` (ignores delay) | 84.7% | 83.7–85.7% | 519 | 27 | 3.5e-119 |
+| `classical_perfect` | 81.9% | | | | |
+| `oracle` | 84.9% | | | | |
+| `classical_single` | 26.4% | | | | |
+| `random` | 5.0% | | | | |
+
+**By delay (catch rate at 0 / 1 / 2 / 3 / 4 steps):**
+
+| Controller | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| `classical_cmd` | 99.8 | 98.7 | 96.4 | 91.7 | 87.0 |
+| `rl` | 99.3 | 98.7 | 96.3 | 91.2 | 82.7 |
+| `rl_s2` | 99.3 | 99.3 | 97.2 | 91.7 | 85.8 |
+| `rl_s3` | 99.2 | 98.1 | 97.9 | 93.4 | 87.0 |
+| `classical_multi` | 99.6 | 96.8 | 87.7 | 76.0 | 65.6 |
+
+**Decision rules.**
+1. RL seed 1 against `classical_cmd`: lower, p = 0.0005. **No win.**
+2. 0 of 3 seeds win. By the rule fixed before the run: **"RL matches (or trails) a hand-designed delay fix, without
+   anyone designing it."**
+
+**What it says:**
+- **One fix closes the whole gap.** Steering from its own last command takes the classical catcher from 84.7% to
+  94.6%. Planning for the delay adds nothing (`classical_predict` 94.4%), and neither does knowing the exact delay
+  (`classical_known_delay` 94.4%). Sending each move once is all that matters here.
+- **exp06's RL win came from a weak baseline.** RL still beats `classical_multi` on these new throws
+  (93.4–95.0% vs 84.7%), which repeats exp06's result.
+- **RL learned the delay handling with nobody designing it.** All three seeds land within 1.2 points of the
+  hand-designed catcher, and two are statistically level with it.
+- **Training seeds differ by 1.6 points** (93.4 / 94.5 / 95.0%). That is enough to change a "loses" into a "ties",
+  which is why one seed was not enough to judge. Seed 1, the exp06 policy, is the weakest of the three, mostly at a
+  4-step delay (82.7% vs 85.8–87.0%).
+- **Side observations, not in the decision rule:**
+  - RL has fewer IK failures (0.02–0.08 vs 0.27 per throw) and, for seeds 2–3, smoother actions.
+  - The classical catcher moves the hoop less (0.62 m vs 0.75–0.78 m per throw).
+
 ## Files
 
-To be filled in after the run:
+
 - `summary.md`: all tables, paired against the best fair classical catcher
 - `classical_tuning.md`, `classical_tuned.json`, `best_fair.txt`: the tuning
 - `validation.md`, `picked.txt`, `training_curves_s2.png`, `training_curves_s3.png`
 - `figures/`
 - `rl_policy.pth` (seed 1, copied from exp06), `rl_s2_policy.pth`, `rl_s3_policy.pth`
 - one CSV and JSON per controller
+- `pipeline.log`: everything the run printed; `STATUS`
+- Training runs: `outputs/rl_exp07_s2/2026-11-25/04-41-38/` and `outputs/rl_exp07_s3/2026-11-25/13-08-11/` (not in
+  git); validation CSVs in `outputs/exp07_val/`
 
 ## Reproduce
 
