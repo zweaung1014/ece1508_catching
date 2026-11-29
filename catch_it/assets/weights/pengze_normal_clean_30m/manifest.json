@@ -1,0 +1,49 @@
+{
+  "task": "HoopCatch",
+  "branch": "pengze-catch",
+  "source_code_commit": "70a15893706def90e5e4ea5050313365c441fc63",
+  "profile": "clean without added observation noise, actuator noise, drag, or action delay",
+  "source_run": "outputs/pengze_normal_clean_v3_30m/2026-11-13/07-35-09",
+  "latest_checkpoint": "nn/last.pth",
+  "latest_agent_steps": 30000128,
+  "best_training_return_checkpoint": "nn/best_reward_108.99.pth",
+  "final_training_success_last_1m_mean": 0.9689694072597469,
+  "independent_evaluation_for_this_final_checkpoint": null,
+  "checkpoints": [
+    {
+      "file": "nn/best_reward_108.99.pth",
+      "bytes": 1045453,
+      "sha256": "c2ff366870658ab6880b37a86b2bb5a5c5da90844392f41b72c98acfacb87987"
+    },
+    {
+      "file": "nn/ep_50000_step_0025m_reward_103.72.pth",
+      "bytes": 1046443,
+      "sha256": "798f541a1103384d3825c99257e5591ce2c323e799d4f51ca4174126e29bb712"
+    },
+    {
+      "file": "nn/ep_52000_step_0026m_reward_104.46.pth",
+      "bytes": 1046443,
+      "sha256": "eb917963136b1a52f80369bbda19bbf7dc03120e8e306aa7647c7f02df78577c"
+    },
+    {
+      "file": "nn/ep_54000_step_0027m_reward_103.73.pth",
+      "bytes": 1046443,
+      "sha256": "49a4c29943dfd01029a7eab0368e7c777f1f9b2159e18dc5a3fc462ff497caee"
+    },
+    {
+      "file": "nn/ep_56000_step_0028m_reward_104.67.pth",
+      "bytes": 1046443,
+      "sha256": "61a0eb4fa3c690e243ca0680796507f0d4dc2e66dc99a4cbeb46571a4224eb6d"
+    },
+    {
+      "file": "nn/ep_58000_step_0029m_reward_104.77.pth",
+      "bytes": 1046443,
+      "sha256": "0816cc5a8624cc122e51a478ab88a3b8652434bc380a61784db4ce8c24cd5b9c"
+    },
+    {
+      "file": "nn/last.pth",
+      "bytes": 1044465,
+      "sha256": "8fc55c8314c77e31047eee27736885aa6aec69e903c59f6bcf25734456bae9d5"
+    }
+  ]
+}
