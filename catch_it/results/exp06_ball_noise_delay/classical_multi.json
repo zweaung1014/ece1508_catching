@@ -4,9 +4,9 @@
   "seeds": "10000:15000",
   "episodes": 5000,
   "checkpoint": "",
-  "git_commit": "92ab76165a9ae8df5fcd7e9c2a68586afa4a0163",
-  "git_dirty": false,
-  "wall_time_s": 181.2,
+  "git_commit": "9f6215cb0508d2a6837842fa58359b59bb34cc10",
+  "git_dirty": true,
+  "wall_time_s": 176.4,
   "catch_rate": 0.8526,
   "env_cfg": {
     "arm_joints": [
@@ -210,6 +210,9 @@
     "ready_pose": true,
     "ready_r": 0.5,
     "ready_z": 0.55,
-    "ready_elevation": 0.7853981633974483
-  }
+    "ready_elevation": 0.7853981633974483,
+    "assumed_delay_steps": 2
+  },
+  "classical_overrides": {},
+  "ccfg_json": ""
 }
