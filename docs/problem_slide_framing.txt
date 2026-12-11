@@ -1,0 +1,82 @@
+HoopCatch - how to frame the Problem slide
+==========================================
+
+THE ONE-SENTENCE PROBLEM
+------------------------
+Real robots see late and act late: cameras are noisy and commands take tens of
+milliseconds to execute. Classical catching pipelines assume clean, instant
+sensing and control, and every flaw in that assumption has to be found and
+fixed by hand.
+
+RESEARCH QUESTION
+-----------------
+Can a reinforcement learning policy learn to catch robustly from reward alone,
+without being told that the noise or the delay exist?
+
+
+DRAFT SLIDE TEXT
+----------------
+Title: Catching when sensing and control are imperfect
+
+- Catching = predict where the ball will be, then get there in time
+- Classical approach: track the ball -> fit a parabola -> move to the
+  intercept. Works when sensing and control are clean and instant
+- Real robots have noisy sensing and control delay. With 0-160 ms of delay it
+  doesn't account for, our classical catcher falls from 99.6% (no delay) to
+  65.6% (160 ms delay)
+- Fixing that by hand means diagnosing each imperfection and designing around it
+- Question: can an RL policy learn to catch robustly from reward alone, without
+  being told about the noise or delay?
+
+
+WHAT NOT TO SAY
+---------------
+Don't claim "classical methods are unreliable under noise and delay." Our own
+results show that's only true until someone designs a fix:
+
+  Noise + delay, test throws (exp07):
+    Classical, not designed for delay ...... 84.7%
+    Classical + hand-designed delay fix .... 94.6%
+    RL (PPO), 3 training seeds ............. 93.4% / 94.5% / 95.0%
+
+  Noise only, no delay (exp05): classical and RL tie at 99.8%.
+
+So the claim we CAN make: RL reaches the same robustness as a hand-engineered
+fix, without anyone having to diagnose the delay and design that fix. Frame
+the problem around that: the cost of hand-engineering each imperfection, not
+"classical doesn't work."
+
+Also avoid "robots can't catch things": robots do catch things in labs (the
+Catch It paper our code is built on is one example). The gap is catching under
+imperfect sensing and control, without hand-modelling every imperfection.
+
+
+OPTIONAL ANGLES (one line each, as a hook)
+------------------------------------------
+- Engineering cost: every new imperfection (latency, sensor noise, worn motors)
+  needs someone to diagnose it and redesign the controller. RL moves that work
+  into training.
+- Broader relevance: catching is a stand-in for any timed interception, e.g.
+  parts on a conveyor, a tossed tool, a drone catching a package.
+- Scope note on the hoop: the hoop removes grasping, so the project studies the
+  "be in the right place at the right time" half of catching. A gripper would
+  add closing at the right moment on top. Say this as scope, not as a claim
+  that the result transfers directly to grippers.
+
+
+WHAT TO CALL THE TWO METHODS
+----------------------------
+- Classical: "model-based predict-and-intercept controller" (re-fits a
+  parabola to the noisy ball readings every 40 ms, picks a reachable catch
+  point, steers the hoop there). The fixed version is "predict-and-intercept +
+  command feedback": it steers from where it last told the hoop to go, not
+  where the hoop currently is. It doesn't measure the delay.
+- RL: "deep RL policy trained with PPO" (actor-critic, two separate MLPs with
+  256 -> 128 hidden units). It is model-free: no parabola, no physics model,
+  and it only sees one noisy frame plus the reward.
+- Both use the same observation and the same action interface (hoop motion
+  -> IK -> PID), so the comparison is fair. Don't call the RL "end-to-end".
+
+All numbers above are from the exp07 test throws (seeds 20000-24999), so they
+can go on the same slide. Source:
+catch_it/results/exp07_classical_delay/README.md
