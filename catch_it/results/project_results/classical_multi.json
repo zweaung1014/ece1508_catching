@@ -4,10 +4,10 @@
   "seeds": "10000:15000",
   "episodes": 5000,
   "checkpoint": "",
-  "git_commit": "9f6215cb0508d2a6837842fa58359b59bb34cc10",
+  "git_commit": "d2c6b78c1c3182860bc1890e280e8d13bc8306b3",
   "git_dirty": true,
-  "wall_time_s": 177.7,
-  "catch_rate": 0.8526,
+  "wall_time_s": 119.3,
+  "catch_rate": 0.9978,
   "env_cfg": {
     "arm_joints": [
       0.0,
@@ -128,11 +128,7 @@
     "k_act": 0.0,
     "act_delay": {
       "arm": [
-        1,
-        2,
-        3,
-        4,
-        5
+        1
       ]
     },
     "Kp_arm": [

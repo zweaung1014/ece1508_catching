@@ -1,13 +1,13 @@
 {
-  "controller": "classical_multi",
-  "exp": "exp06_ball_noise_delay",
+  "controller": "rl",
+  "exp": "exp05_ball_noise",
   "seeds": "10000:15000",
   "episodes": 5000,
-  "checkpoint": "",
-  "git_commit": "9f6215cb0508d2a6837842fa58359b59bb34cc10",
+  "checkpoint": "/home/jordyob/Documents/Fall2026/Classes/ECE1776/FinalProject/ece1508_catching/catch_it/results/exp05_ball_noise/rl_policy.pth",
+  "git_commit": "d2c6b78c1c3182860bc1890e280e8d13bc8306b3",
   "git_dirty": true,
-  "wall_time_s": 144.8,
-  "catch_rate": 0.9976,
+  "wall_time_s": 140.0,
+  "catch_rate": 0.681,
   "env_cfg": {
     "arm_joints": [
       0.0,
@@ -118,17 +118,21 @@
     "k_obs_arm": 0.0,
     "k_obs_hoop": 0.0,
     "k_obs_object": [
-      0.0,
-      0.0
+      0.005,
+      0.02
     ],
     "k_obs_object_vel": [
-      0.0,
-      0.0
+      0.1,
+      0.4
     ],
     "k_act": 0.0,
     "act_delay": {
       "arm": [
-        1
+        1,
+        2,
+        3,
+        4,
+        5
       ]
     },
     "Kp_arm": [

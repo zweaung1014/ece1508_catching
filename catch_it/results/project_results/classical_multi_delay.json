@@ -4,9 +4,9 @@
   "seeds": "10000:15000",
   "episodes": 5000,
   "checkpoint": "",
-  "git_commit": "9f6215cb0508d2a6837842fa58359b59bb34cc10",
+  "git_commit": "d2c6b78c1c3182860bc1890e280e8d13bc8306b3",
   "git_dirty": true,
-  "wall_time_s": 175.7,
+  "wall_time_s": 128.3,
   "catch_rate": 0.8526,
   "env_cfg": {
     "arm_joints": [

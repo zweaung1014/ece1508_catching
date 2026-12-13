@@ -118,12 +118,12 @@ k_obs_hoop = 0.0
 
 # Ball position noise: the std is drawn per throw from this range (m); a good to mediocre depth camera at 2-3 m.
 # Same range as exp03 (larry-catch, results/exp03_harder/README.md).
-#k_obs_object = np.array([0.005, 0.02])
-k_obs_object = np.array([0.0, 0.0])
+k_obs_object = np.array([0.005, 0.02])
+
 # Ball velocity noise: the std is drawn per throw from this range (m/s); lightly filtered differences of those
 # positions (unfiltered differences at 25 Hz would be ~0.18-0.7 m/s). Same range as exp03.
-k_obs_object_vel = np.array([0.0, 0.0])
-#k_obs_object_vel = np.array([0.1, 0.4])
+
+k_obs_object_vel = np.array([0.1, 0.4])
 ## No multiplicative actuator noise
 k_act = 0.0
 ## Action Delay
@@ -131,8 +131,8 @@ k_act = 0.0
 # n = the command from n - 1 control steps (40 ms each) ago. exp06: 0-4 steps (0-160 ms), the range of exp03
 # and exp04 (larry-catch). exp05 had [1] (no delay).
 act_delay = {
- #   'arm': [1, 2, 3, 4, 5],
- 'arm': [1],
+'arm': [1, 2, 3, 4, 5, 6, 7, 8] # exp06: 0-4 steps (0-160 ms), the range of exp03 and exp04 (larry-catch)
+#'arm': [1],
 }
 
 ## Define PID params for the arm.
