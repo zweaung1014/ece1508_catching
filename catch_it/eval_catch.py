@@ -9,7 +9,7 @@ with the run settings (env and catcher config, git commit).
 Controllers:
   random            untrained-policy stand-in: N(0, 1) actions, clipped
   oracle            the env's privileged scripted controller (knows the aim point before release)
-  rl                a PPO checkpoint, mean action (needs --checkpoint)
+  rl                a PPO or SAC checkpoint (detected from the file), mean action (needs --checkpoint)
   classical_single  parabola from one read after release, open loop on the ball
   classical_multi   parabola re-fitted to every read, re-planned every step
   classical_perfect diagnostic: path from the true release state, gravity, drag and wind
@@ -99,6 +99,22 @@ class RLController:
         from gym_dcmm.algs.ppo_dcmm.utils import RunningMeanStd
         self.torch = torch
         ckpt = torch.load(checkpoint, map_location="cpu")
+        self.sac = ckpt.get("algo") == "SAC"
+        if self.sac:
+            # SAC checkpoint (gym_dcmm/algs/sac_dcmm): actor outputs [mu, log_std]; the mean action is tanh(mu)
+            from gym_dcmm.algs.sac_dcmm.sac_dcmm_hoop import SACActor
+            sd = ckpt["actor"]
+            idx = sorted(int(k.split(".")[1]) for k in sd if k.startswith("net.") and k.endswith(".weight"))
+            units = [sd["net.{}.weight".format(i)].shape[0] for i in idx[:-1]]
+            obs_dim = sd["net.{}.weight".format(idx[0])].shape[1]
+            assert obs_dim == 35, "expected a one-frame (35-number) policy, got input {}".format(obs_dim)
+            self.model = SACActor(obs_dim, sd["net.{}.weight".format(idx[-1])].shape[0] // 2, units, -5.0, 2.0)
+            self.model.load_state_dict(sd)
+            self.model.eval()
+            self.rms = RunningMeanStd((obs_dim,))
+            self.rms.load_state_dict(ckpt["running_mean_std"])
+            self.rms.eval()
+            return
         sd = ckpt["model"]
         # Read the network shape from the checkpoint, so a changed MLP size still loads
         layers = sorted(int(k.split(".")[2]) for k in sd if k.startswith("actor_mlp.mlp.") and k.endswith(".weight"))
@@ -125,7 +141,10 @@ class RLController:
         frame = np.concatenate([obs[k[0]] if len(k) == 1 else obs[k[0]][k[1]] for k in self.FRAME_KEYS])
         x = self.torch.tensor(frame[None], dtype=self.torch.float32)
         with self.torch.no_grad():
-            a = self.model.act_inference({"obs": self.rms(x)})
+            if self.sac:
+                a = self.model(self.rms(x), deterministic=True)[0]
+            else:
+                a = self.model.act_inference({"obs": self.rms(x)})
         return np.clip(a[0].numpy().astype(np.float64), -1, 1)
 
 
@@ -317,7 +336,7 @@ def main():
     parser.add_argument("--exp", required=True, help="experiment name; results go to <out_dir>/<exp>/")
     parser.add_argument("--seeds", default="{}:{}".format(*TEST_SEEDS),
                         help="a:b (range) or a,b,c. Test set 10000:15000, validation 0:500")
-    parser.add_argument("--checkpoint", default="", help="PPO checkpoint (.pth) for --controller rl")
+    parser.add_argument("--checkpoint", default="", help="PPO or SAC checkpoint (.pth) for --controller rl")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--viewer", action="store_true", help="watch in the MuJoCo viewer (forces --workers 1)")
     parser.add_argument("--tag", default="", help="suffix of the output file name")

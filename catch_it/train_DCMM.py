@@ -11,6 +11,7 @@ from omegaconf import DictConfig, OmegaConf
 from termcolor import cprint
 from gym_dcmm.utils.util import omegaconf_to_dict
 from gym_dcmm.algs.ppo_dcmm.ppo_dcmm_hoop import PPO_Hoop
+from gym_dcmm.algs.sac_dcmm.sac_dcmm_hoop import SAC_Hoop
 import gymnasium as gym
 import gym_dcmm
 import datetime
@@ -95,7 +96,11 @@ def main(config: DictConfig):
         f.write("commit {}\ndirty {}\n".format(commit, dirty))
     OmegaConf.save(config, os.path.join(output_dif, 'config.yaml'))
 
-    agent = PPO_Hoop(env, output_dif, full_config=config)
+    algo = config.train.get('algo', 'PPO')
+    if algo not in ('PPO', 'SAC'):
+        raise ValueError("train.algo must be PPO or SAC, got {}".format(algo))
+    cprint('Algorithm: {}'.format(algo), 'green', attrs=['bold'])
+    agent = (SAC_Hoop if algo == 'SAC' else PPO_Hoop)(env, output_dif, full_config=config)
 
     cprint('Start Training/Testing the Agent', 'green', attrs=['bold'])
     if config.test:

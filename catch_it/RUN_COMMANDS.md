@@ -103,6 +103,17 @@ python train_DCMM.py task=HoopCatch test=True num_envs=8 device_id=0 \
   'checkpoint="/home/zweminhtetaung/ece1508/catch_it/outputs/hoop_full/<date>/<time>/nn/best_reward_XX.XX.pth"'
 ```
 
+## 5b. Train with SAC instead of PPO
+
+Select the SAC config with `train=DcmmSAC` (hyperparameters in `configs/train/DcmmSAC.yaml`, code in `gym_dcmm/algs/sac_dcmm/`). Same env, observations, logging and output folders; test it the same way (`test=True checkpoint=...`).
+
+```bash
+python train_DCMM.py task=HoopCatch train=DcmmSAC num_envs=8 device_id=0 output_name=hoop_sac \
+  train.sac.max_agent_steps=5000000
+```
+
+Evaluate with `python eval_catch.py --exp <exp> --controller rl --checkpoint <sac .pth>`; `eval_catch.py` detects SAC checkpoints itself.
+
 ## 6. Resume an interrupted run
 
 Only weights + obs normalizer are restored; step counter, optimizer, and best-reward reset. Set the remaining budget yourself.
