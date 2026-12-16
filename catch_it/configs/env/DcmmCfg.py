@@ -131,8 +131,8 @@ k_act = 0.0
 # n = the command from n - 1 control steps (40 ms each) ago. exp06: 0-4 steps (0-160 ms), the range of exp03
 # and exp04 (larry-catch). exp05 had [1] (no delay).
 act_delay = {
-'arm': [1, 2, 3, 4, 5, 6, 7, 8] # exp06: 0-4 steps (0-160 ms), the range of exp03 and exp04 (larry-catch)
-#'arm': [1],
+'arm': [1, 2, 3, 4, 5] 
+
 }
 
 ## Define PID params for the arm.

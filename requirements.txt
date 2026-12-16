@@ -1,0 +1,8 @@
+# Versions tested with Python 3.8. Install PyTorch first: pip install torch==2.4.1 torchvision torchaudio
+-r catch_it/requirements.txt
+mujoco==3.2.3
+gymnasium==0.29.1
+tensorboard
+matplotlib==3.7.5
+pandas==2.0.3
+scipy==1.10.1

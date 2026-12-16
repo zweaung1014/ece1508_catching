@@ -1,13 +1,13 @@
 {
   "controller": "rl",
-  "exp": "exp07_classical_delay",
-  "seeds": "20000:25000",
-  "episodes": 5000,
-  "checkpoint": "/home/zweminhtetaung/ece1508/catch_it/results/exp07_classical_delay/rl_s3_policy.pth",
-  "git_commit": "b4f9424b8656600d6a1ad7ea43d99a108d72b474",
-  "git_dirty": false,
-  "wall_time_s": 144.2,
-  "catch_rate": 0.9498,
+  "exp": "demo",
+  "seeds": "10000:10020",
+  "episodes": 20,
+  "checkpoint": "/home/jordyob/Documents/Fall2026/Classes/ECE1776/FinalProject/ece1508_catching/catch_it/results/exp06_ball_noise_delay/rl_policy.pth",
+  "git_commit": "0420ad0249b3115220154d827d9e3fecc21770b7",
+  "git_dirty": true,
+  "wall_time_s": 3.3,
+  "catch_rate": 0.85,
   "env_cfg": {
     "arm_joints": [
       0.0,
@@ -214,5 +214,5 @@
     "assumed_delay_steps": 2
   },
   "classical_overrides": {},
-  "ccfg_json": "results/exp07_classical_delay/classical_tuned.json"
+  "ccfg_json": ""
 }

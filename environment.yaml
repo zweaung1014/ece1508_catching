@@ -1,0 +1,12 @@
+name: dl-rl
+channels:
+  - defaults
+dependencies:
+  - python=3.8
+  - pip
+  - pip:
+      - torch==2.4.1
+      - torchvision
+      - torchaudio
+      - -r requirements.txt
+      - -e ./catch_it
