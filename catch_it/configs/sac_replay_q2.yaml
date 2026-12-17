@@ -1,0 +1,19 @@
+# Native Replay ablation. One actor/temperature step per two critic steps.
+defaults:
+  - sac_replay
+  - _self_
+
+output_name: sac_exp06_replay_q2
+num_envs: 8
+train:
+  sac:
+    horizon_length: 32      # preserve Replay's 256 new transitions per block
+    samples_per_step: 32    # 32 Q batches of 256 per block
+    actor_update_interval: 2  # retain Replay's 16 actor updates per block
+    critic_grad_norm: 16.0  # measured Q p95 was 13.1 to 15.0, actor keeps 1.0
+    alpha_learning_rate: 4.8e-5
+    allow_fresh_start: true
+    validation_workers: 2
+    max_agent_steps: 1024000
+    save_frequency: 800     # 204800 steps, five comparisons including 1.024M
+    archive_resume: true

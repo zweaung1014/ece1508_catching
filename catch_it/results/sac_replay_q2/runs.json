@@ -1,0 +1,419 @@
+[
+  {
+    "label": "Q2 stage 1",
+    "run": "outputs/sac_exp06_replay_q2/2026-12-17/10-01-21",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 1024000,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "",
+      "output_name": "sac_exp06_replay_q2",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Q2 stage 2",
+    "run": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 2048000,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true,
+          "incumbent": "outputs/sac_exp06_replay_q2/2026-12-17/10-01-21/nn/best_validation.pth"
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2/2026-12-17/10-01-21/nn/resume_step_1024000.pth",
+      "output_name": "sac_exp06_replay_q2_continue",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Q2 stage 3",
+    "run": "outputs/sac_exp06_replay_q2_3m/2026-12-17/12-48-41",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 3072000,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true,
+          "incumbent": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/best_validation.pth"
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/resume_step_2048000.pth",
+      "output_name": "sac_exp06_replay_q2_3m",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Restart",
+    "run": "outputs/sac_exp06_replay_q2_restart_control/2026-12-17/14-31-36",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 2457600,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/resume_step_1843200.pth",
+      "output_name": "sac_exp06_replay_q2_restart_control",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Actor half",
+    "run": "outputs/sac_exp06_replay_q2_actor_half/2026-12-17/13-48-39",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 2457600,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true,
+          "actor_learning_rate": 0.00015
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/resume_step_1843200.pth",
+      "output_name": "sac_exp06_replay_q2_actor_half",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Critic half",
+    "run": "outputs/sac_exp06_replay_q2_critic_half/2026-12-17/15-12-47",
+    "commit": "4c7c377e8ea01040b2b74944488ddb3a1f3c3d32",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.00015,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 2457600,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 2,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true,
+          "actor_learning_rate": 0.0003
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/resume_step_1843200.pth",
+      "output_name": "sac_exp06_replay_q2_critic_half",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  },
+  {
+    "label": "Q4",
+    "run": "outputs/sac_exp06_replay_q4/2026-12-17/15-54-37",
+    "commit": "9e7e67ca969fe82e7fe864f3660a0a8be7a1256f",
+    "config": {
+      "train": {
+        "seed": "${..seed}",
+        "algo": "SAC",
+        "network": {
+          "mlp": {
+            "units": [
+              256,
+              128
+            ]
+          },
+          "log_std_min": -5.0,
+          "log_std_max": 0.0
+        },
+        "sac": {
+          "gamma": 0.99,
+          "learning_rate": 0.0003,
+          "reward_scale_value": 0.1,
+          "grad_norm": 1.0,
+          "horizon_length": 32,
+          "minibatch_size": 256,
+          "max_agent_steps": 2457600,
+          "save_frequency": 800,
+          "test_num_episodes": 100,
+          "replay_size": 1000000,
+          "warmup_steps": 8192,
+          "samples_per_step": 32,
+          "target_tau": 0.005,
+          "initial_alpha": 0.1,
+          "alpha_learning_rate": 4.8e-05,
+          "report_frequency": 32,
+          "actor_update_interval": 4,
+          "critic_grad_norm": 16.0,
+          "allow_fresh_start": true,
+          "validation_workers": 2,
+          "archive_resume": true
+        }
+      },
+      "experiment": "",
+      "seed": 1,
+      "torch_deterministic": false,
+      "rl_device": "cuda:0",
+      "device_id": 0,
+      "viewer": false,
+      "imshow_cam": false,
+      "test": false,
+      "task": "HoopCatch",
+      "num_envs": 8,
+      "checkpoint": "outputs/sac_exp06_replay_q2_continue/2026-12-17/11-12-19/nn/resume_step_1843200.pth",
+      "output_name": "sac_exp06_replay_q4",
+      "wandb_mode": "disabled",
+      "wandb_entity": "Your_username",
+      "wandb_project": "RL_Dcmm_Hoop"
+    }
+  }
+]

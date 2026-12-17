@@ -1,0 +1,20 @@
+# Second exp06 run for a machine already training the 16-worker baseline.
+defaults:
+  - config
+  - override train: DcmmSAC
+  - _self_
+
+seed: 1
+num_envs: 2
+output_name: sac_exp06_replay
+train:
+  sac:
+    # 2 x 128 new transitions, then 16 batches of 256 after warmup.
+    horizon_length: 128
+    minibatch_size: 256
+    samples_per_step: 16
+    # Approximate the baseline's temperature learning rate per environment step.
+    # Actor and critic retain 3e-4.
+    alpha_learning_rate: 1.2e-5
+    report_frequency: 32   # 8,192 steps between logs and last.pth writes
+    save_frequency: 4000   # 1,024,000 steps between validation snapshots

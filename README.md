@@ -4,6 +4,12 @@ ECE1508 course project
 
 A fixed-base xArm6 with a hoop (ring + net) on its last link learns, with PPO in MuJoCo, to catch balls thrown at it. Built on the [Catch It](https://github.com/hang0610/Catch_It) codebase (Zhang et al., ICRA 2025, MIT License). The original README is in [catch_it/README.md](catch_it/README.md).
 
+## SAC baseline with action delay
+
+[Replay-Q2 report](catch_it/results/sac_replay_q2/README.md) · [Delay comparison](catch_it/results/sac_replay_q2/sweep/delay_comparison.png) · [Frozen SAC policy](catch_it/results/sac_replay_q2/sac_policy.pth)
+
+SAC caught 3,842 of 5,000 throws (76.84%) with a random delay of 0–4 steps. The report also compares SAC, PPO and the classical catcher on the same 256 throws at each delay from 0 to 7 steps.
+
 ## Repository layout
 
 Main directories and files are described below:

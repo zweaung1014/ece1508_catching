@@ -1,0 +1,17 @@
+# Continue a complete replay checkpoint, with a slower, KL-monitored policy.
+defaults:
+  - sac_replay
+  - _self_
+
+output_name: sac_exp06_stable
+train:
+  sac:
+    horizon_length: 4096  # 2 environments x 4096 = 8192 new transitions
+    samples_per_step: 8   # 256 critic minibatches of 256, same budget as Replay-8
+    actor_learning_rate: 3e-5
+    actor_kl_limit: 0.02
+    report_frequency: 1
+    save_frequency: 125   # validate every 1,024,000 transitions and at the end
+    archive_resume: true
+    validation_workers: 3
+    incumbent: ''         # optional SAC actor to beat on validation throws 0..499

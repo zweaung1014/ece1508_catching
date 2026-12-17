@@ -9,6 +9,7 @@ import wandb
 
 import numpy as np
 
+from ..hoop import flatten_obs
 from .experience import ExperienceBuffer
 from .models_hoop import ActorCritic
 from .utils import AverageScalarMeter, RunningMeanStd
@@ -402,15 +403,7 @@ class PPO_Hoop(object):
         return a_losses, c_losses, b_losses, entropies, kls
     
     def obs2tensor(self, obs):
-        # Map the step result to tensor (dim = 35, the order must stay fixed for saved checkpoints)
-        obs_array = np.concatenate((
-                    obs["hoop"]["pos3d"], obs["hoop"]["axis3d"], obs["hoop"]["v_lin_3d"],
-                    obs["arm"]["joint_pos"], obs["arm"]["joint_vel"],
-                    obs["object"]["pos3d"], obs["object"]["v_lin_3d"], obs["object"]["rel_pos3d"],
-                    obs["prev_action"],
-                    ), axis=1)
-        obs_tensor = torch.tensor(obs_array, dtype=torch.float32).to(self.device)
-        return obs_tensor
+        return torch.as_tensor(flatten_obs(obs), dtype=torch.float32, device=self.device)
 
     def update_episode_stats(self, infos, meters):
         # The vector env resets finished envs automatically and moves their last info to infos["final_info"]

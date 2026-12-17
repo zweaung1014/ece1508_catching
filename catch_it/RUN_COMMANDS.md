@@ -142,3 +142,169 @@ Training curves of any run: `python plot_training.py --run_dir outputs/<name>/<d
 - No GPU / driver issue → use `device_id=-1` (CPU; training speed barely changes since simulation is CPU-bound).
 - Checkpoints from the old Tracking/Catching tasks do not load (different observation/action sizes).
 - Output folder timestamps use Asia/Shanghai time, not local time.
+
+## SAC baseline with exp06 action delay
+
+From `catch_it/` in the same Python environment as PPO, use PowerShell:
+
+```powershell
+$env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONUTF8 = "1"
+python train_DCMM.py train=DcmmSAC num_envs=16 seed=1 device_id=0 output_name=sac_exp06
+python compare_sac.py --workers 4
+```
+
+The training command uses the existing ball noise and random 0–4 step delay (40 ms per step).
+The policy sees the same 35 inputs and commands the same five actions as PPO. Both use
+256/128 ELU layers, running input normalization, reward scale 0.1, gamma 0.99, fixed
+learning rate 0.0003, and a 25M environment-step budget. Each full collection has
+512 steps per environment. SAC starts with 8,192 random transitions and draws 20 batches
+of 2,048 from a 1M replay buffer per full collection. This matches PPO's nominal five
+passes in sample count. PPO can stop early on KL. SAC uses twin Q functions, Polyak
+targets and learned entropy temperature. The compute cost per update differs.
+
+The trainer prints the run's `nn` directory. The latest actor is `last.pth`. Every 125
+collections (1,024,000 steps) it saves an actor snapshot and replaces `resume.pth`
+with the learning state including replay. To resume, append
+`checkpoint=outputs/sac_exp06/<date>/<time>/nn/resume.pth` to the training command.
+Simulation episodes restart and the new run has its own directory. When validating a
+resumed run, include earlier snapshots from the original run in the new nn directory.
+
+The comparison defaults to the newest run under `outputs/sac_exp06`. Use
+`--nn_dir outputs/sac_exp06/<date>/<time>/nn` to select one explicitly.
+It selects SAC by catch rate on seeds 0–499, breaking ties in favor of the earlier
+snapshot, then evaluates that policy and the frozen exp06 PPO on seeds 10000–14999
+on this machine. See `comparison/summary.md` next to `nn/` for paired statistics and
+catch rates by action delay. Use `--quick` for a pipeline check on seeds 0–7 only.
+
+### Second SAC run with more frequent replay updates
+
+Keep the first process running. In another terminal with the same environment and
+thread limits, from `catch_it/` start a fresh training run:
+
+```powershell
+python train_DCMM.py --config-name sac_replay
+```
+
+The preset inherits the exp06 SAC configuration. It uses two environment workers
+for lower memory use alongside the original job. After 8,192 warmup transitions,
+each 256 new transitions trigger 16 optimizer updates with batches of 256.
+The first 8,192-step report covers the end of warmup (16 updates). Each following
+full report covers 512 updates, versus 20 for the original. This samples 16 replay
+rows per environment step versus 5. The temperature optimizer uses 1.2e-5 to keep
+its learning rate per environment step close to the original. This comparison
+changes several hyperparameters together, so it cannot isolate the effect of one.
+
+Use the printed `nn` directory under `outputs/sac_exp06_replay`. The snapshots are
+spaced 1,024,000 steps apart. Match runs by step, not epoch number. For example,
+the first snapshot is `ep_4000_step_0001m_actor.pth`. To validate it before training
+finishes, replace the date/time placeholders with the printed run directory:
+
+```powershell
+python eval_catch.py --controller rl --checkpoint outputs/sac_exp06_replay/<date>/<time>/nn/ep_4000_step_0001m_actor.pth --seeds 0:500 --workers 1 --exp replay_1m --out_dir outputs/validation
+```
+
+For final evaluation use `python compare_sac.py --nn_dir outputs/sac_exp06_replay/<date>/<time>/nn`.
+### Fine-tune a validated SAC checkpoint
+
+From `catch_it/`, keep the same Python environment and thread limits. Supply a
+checkpoint explicitly. Use the actor that scored highest on validation seeds
+0–499 or the matching full archive if available.
+
+```powershell
+python train_DCMM.py --config-name sac_finetune checkpoint=outputs/sac_exp06_replay/<date>/<time>/nn/ep_16000_step_0004m_actor.pth
+```
+
+The new run writes to `outputs/sac_exp06_finetune`. The 25M budget includes the
+source checkpoint's steps. Actor and critic use 1e-4. The alpha optimizer uses
+1.2e-5. Both modes start fresh simulation episodes.
+
+- **Actor file** — restore the actor and observation statistics. The initial
+  temperature of 0.00492 approximates the 4.096M log. All optimizers, critics
+  and replay start fresh. Use the saved stochastic policy to collect data and
+  hold the actor, temperature and observation statistics fixed for 65,536 steps.
+  Train critics once 8,192 samples are available. The initial actor is kept as
+  a candidate for validation. For another source, adjust `train.sac.initial_alpha`
+  using its log. This is a separate experiment with a critic restart.
+- **Full resume file** — restore replay, critics, target networks, alpha, optimizer
+  moments and training counters. Fine-tune mode applies the configured learning
+  rates after loading optimizer state. A completed critic warmup is not repeated.
+
+Every 1,024,000 cumulative steps the fine-tuning preset archives a complete
+`resume_step_<steps>.pth` alongside the evaluation policy and rolling `resume.pth`.
+Allow about 310 MB per archive. Set `train.sac.archive_resume=false` to keep
+only the rolling full state. For comparisons, use the same validation seeds and
+cumulative steps and keep the test throws separate.
+
+### Conservative SAC continuation with validation selection
+
+From `catch_it/`, start in a new output directory. Use a complete training
+checkpoint and, optionally, an earlier SAC actor to protect during model selection.
+For the first comparison, stop at 6,144,000 cumulative steps, the next Replay-8
+snapshot after 5,120,000. Replace the example date/time with the source run.
+
+```powershell
+$source = "outputs/sac_exp06_replay/<date>/<time>/nn"
+python train_DCMM.py --config-name sac_stable "checkpoint=$source/resume_step_5120000.pth" "train.sac.incumbent=$source/ep_16000_step_0004m_actor.pth" train.sac.max_agent_steps=6144000
+```
+
+- The actor, critics, target, replay, normalization, Adam moments and temperature
+  come from the full checkpoint. Simulator episodes restart. The reference actor
+  is only used for validation. To continue a stable run, use its full
+  `resume.pth` and pass its `best_validation.pth` as the incumbent.
+- Each collection contains 2 × 4096 transitions, the same sample count as
+  exp06 PPO's 16 × 512. The critic uses 256 batches of 256 rows at 3e-4.
+  The actor uses 3e-5. After each actor step, measure mean KL(old || new)
+  on a fixed subset of that collection, using the same normalization.
+  Reaching 0.02 pauses actor and temperature updates for the rest of the
+  collection. The triggering step is retained, so the reported KL may exceed
+  0.02. The next collection has a new reference policy.
+- The default run ends at 25M cumulative steps. A separate evaluator runs
+  on the optional incumbent, the starting actor, every 1,024,000 steps on
+  the collection grid, and the final actor. Allow about 310 MB per archived
+  full checkpoint. Check `validation/rl_*.csv` and `validation/rl_*.json`
+  for fixed seeds 0–499. Training pauses during validation.
+- `nn/best_validation.pth` stores an inference policy and normalization.
+  Only strictly more catches replace it. The live training policy in
+  `nn/last.pth` may regress. This selection rule provides no guarantee on
+  unseen throws. Reserve seeds 10000–14999 for final comparison and report
+  the selected policy's original step and source if the incumbent wins.
+  The earlier reference and starting actor are also saved as immutable
+  `ep_*.pth` files for the existing `compare_sac.py` pipeline.
+
+### Native SAC with two critic updates per policy update
+
+Run the PyTorch SAC trainer from `catch_it/` in the project environment.
+
+```powershell
+python -u train_DCMM.py --config-name sac_replay_q2
+```
+
+This is a fresh run with seed 1. No policy or replay data is loaded by
+default. Keep the exp06 reward, action delay, ball noise, 35-value observation,
+network, running normalization, twin critics and circular replay. The preset
+inherits from `sac_replay` and keeps a 256-transition block using eight
+environments × 32 steps. The replay buffer holds one million transitions.
+The first update block follows 8,192 random transitions.
+
+Each block trains the critics on 32 minibatches of 256 and the policy and
+temperature on 16. Every second critic step triggers a policy update. The
+schedule continues across block boundaries and resumes. Actor and critic
+learning rates remain 3e-4. The temperature starts at 0.1, with its learning
+rate increased from 1.2e-5 to 4.8e-5 to test earlier exploration decay.
+The policy retains its gradient norm limit of 1. The Q limit of 16 is above
+the 95th percentiles of 13.1–15.0 measured on three native replay checkpoints.
+These are experimental settings. The combined run cannot attribute outcomes
+to a single parameter change.
+
+Each normal 8,192-step report covers 1,024 critic and 512 policy updates.
+The first report covers the warmup boundary with 32 and 16 respectively.
+Check TensorBoard `sac/critic_grad_norm` (before clipping),
+`sac/critic_clip_fraction`, `sac/actor_updates`, `sac/entropy` and `sac/alpha`.
+
+The default budget is 1,024,000 steps. Under `outputs/sac_exp06_replay_q2`
+the trainer archives a full resume state every 204,800 steps and validates
+the actor on throws 0–499. Use `validation/rl_step_1024000.json` for an
+equal-step comparison with the original Replay run. `nn/best_validation.pth`
+keeps the highest validation catch count within this run, including the
+normalization statistics. The training policy can still regress.

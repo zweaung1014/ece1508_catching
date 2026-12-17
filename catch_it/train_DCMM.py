@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 import hydra
-import torch
 import os
 import random
 import numpy as np
-import wandb
 from hydra.utils import to_absolute_path
 from omegaconf import DictConfig, OmegaConf
 from termcolor import cprint
 from gym_dcmm.utils.util import omegaconf_to_dict
-from gym_dcmm.algs.ppo_dcmm.ppo_dcmm_hoop import PPO_Hoop
 import gymnasium as gym
 import gym_dcmm
 import datetime
@@ -34,6 +31,16 @@ def git_info():
 
 @hydra.main(config_name='config', config_path='configs')
 def main(config: DictConfig):
+    # Avoid loading the learning stack in every spawned MuJoCo worker on Windows.
+    import torch
+    import wandb
+    if config.train.algo == "SAC":
+        from gym_dcmm.algs.sac_hoop import SAC_Hoop as Trainer
+    elif config.train.algo == "PPO":
+        from gym_dcmm.algs.ppo_dcmm.ppo_dcmm_hoop import PPO_Hoop as Trainer
+    else:
+        raise ValueError(f"Unknown algorithm: {config.train.algo}")
+
     torch.multiprocessing.set_start_method('spawn')
     config.test = config.test
     model_path = None
@@ -95,7 +102,7 @@ def main(config: DictConfig):
         f.write("commit {}\ndirty {}\n".format(commit, dirty))
     OmegaConf.save(config, os.path.join(output_dif, 'config.yaml'))
 
-    agent = PPO_Hoop(env, output_dif, full_config=config)
+    agent = Trainer(env, output_dif, full_config=config)
 
     cprint('Start Training/Testing the Agent', 'green', attrs=['bold'])
     if config.test:
@@ -119,6 +126,7 @@ def main(config: DictConfig):
 
         # close wandb
         wandb.finish()
+    env.close()
 
 if __name__ == '__main__':
     main()

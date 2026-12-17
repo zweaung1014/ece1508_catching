@@ -1,0 +1,15 @@
+# Use checkpoint=<path> for either an SAC actor or a full resume file.
+defaults:
+  - sac_replay
+  - _self_
+
+output_name: sac_exp06_finetune
+train:
+  sac:
+    fine_tune: true
+    learning_rate: 1e-4
+    # Actor-only snapshots lack alpha. Approximate the 4.096M training log.
+    initial_alpha: 0.00492
+    # Includes the first 8192 transitions needed to populate the replay buffer.
+    critic_warmup_steps: 65536
+    archive_resume: true

@@ -9,7 +9,7 @@ with the run settings (env and catcher config, git commit).
 Controllers:
   random            untrained-policy stand-in: N(0, 1) actions, clipped
   oracle            the env's privileged scripted controller (knows the aim point before release)
-  rl                a PPO checkpoint, mean action (needs --checkpoint)
+  rl                a PPO or SAC checkpoint, deterministic action (needs --checkpoint)
   classical_single  parabola from one read after release, open loop on the ball
   classical_multi   parabola re-fitted to every read, re-planned every step
   classical_perfect diagnostic: path from the true release state, gravity, drag and wind
@@ -40,6 +40,7 @@ import subprocess
 import time
 import numpy as np
 import configs.env.DcmmCfg as DcmmCfg
+from gym_dcmm.algs.hoop import flatten_obs
 import configs.env.ClassicalCfg as ClassicalCfg
 
 CLASSICAL_MODES = {"classical_single": "single_read", "classical_multi": "multi_read",
@@ -82,15 +83,7 @@ class OracleController:
 
 
 class RLController:
-    """
-    Mean action of a PPO checkpoint from Pengze's trainer (gym_dcmm/algs/ppo_dcmm/ppo_dcmm_hoop.py): one
-    observation frame of 35 numbers in the trainer's obs2tensor order, normalized with the checkpoint's
-    running mean/std, through the actor; tanh mean, clipped to [-1, 1] like the trainer does for the env.
-    tests/test_ball_noise.py checks that this gives the trainer's own action.
-    """
-    FRAME_KEYS = [("hoop", "pos3d"), ("hoop", "axis3d"), ("hoop", "v_lin_3d"),
-                  ("arm", "joint_pos"), ("arm", "joint_vel"),
-                  ("object", "pos3d"), ("object", "v_lin_3d"), ("object", "rel_pos3d"), ("prev_action",)]
+    """Use the normalized one-frame observation and tanh of the actor mean for PPO and SAC."""
 
     def __init__(self, checkpoint):
         import torch
@@ -105,13 +98,17 @@ class RLController:
         units = [sd["actor_mlp.mlp.{}.weight".format(i)].shape[0] for i in layers]
         obs_dim = sd["actor_mlp.mlp.{}.weight".format(layers[0])].shape[1]
         assert obs_dim == 35, "expected a one-frame (35-number) policy, got input {}".format(obs_dim)
-        # The log-std bounds only matter for training; the mean action does not use them
-        net = yaml.safe_load(open(os.path.join(CATCH_IT, "configs", "train", "DcmmPPO.yaml")))["network"]
-        self.model = ActorCritic({"actor_units": units, "actions_num": sd["mu.weight"].shape[0],
-                                  "input_shape": (obs_dim,),
-                                  "separate_value_mlp": any(k.startswith("value_mlp.") for k in sd),
-                                  "log_std_min": net["log_std_min"], "log_std_max": net["log_std_max"],
-                                  "raw_mean_soft_bound": net["raw_mean_soft_bound"]})
+        if ckpt.get("algo", "PPO") == "SAC":
+            from gym_dcmm.algs.sac_hoop import SACActor
+            self.model = SACActor(obs_dim, sd["mu.weight"].shape[0], units)
+        else:
+            # The log-std bounds only matter for training; the mean action does not use them
+            net = yaml.safe_load(open(os.path.join(CATCH_IT, "configs", "train", "DcmmPPO.yaml")))["network"]
+            self.model = ActorCritic({"actor_units": units, "actions_num": sd["mu.weight"].shape[0],
+                                      "input_shape": (obs_dim,),
+                                      "separate_value_mlp": any(k.startswith("value_mlp.") for k in sd),
+                                      "log_std_min": net["log_std_min"], "log_std_max": net["log_std_max"],
+                                      "raw_mean_soft_bound": net["raw_mean_soft_bound"]})
         self.model.load_state_dict(sd)
         self.model.eval()
         self.rms = RunningMeanStd((obs_dim,))
@@ -122,7 +119,7 @@ class RLController:
         pass
 
     def act(self, obs, env):
-        frame = np.concatenate([obs[k[0]] if len(k) == 1 else obs[k[0]][k[1]] for k in self.FRAME_KEYS])
+        frame = flatten_obs(obs)
         x = self.torch.tensor(frame[None], dtype=self.torch.float32)
         with self.torch.no_grad():
             a = self.model.act_inference({"obs": self.rms(x)})
@@ -317,7 +314,7 @@ def main():
     parser.add_argument("--exp", required=True, help="experiment name; results go to <out_dir>/<exp>/")
     parser.add_argument("--seeds", default="{}:{}".format(*TEST_SEEDS),
                         help="a:b (range) or a,b,c. Test set 10000:15000, validation 0:500")
-    parser.add_argument("--checkpoint", default="", help="PPO checkpoint (.pth) for --controller rl")
+    parser.add_argument("--checkpoint", default="", help="PPO or SAC checkpoint (.pth) for --controller rl")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--viewer", action="store_true", help="watch in the MuJoCo viewer (forces --workers 1)")
     parser.add_argument("--tag", default="", help="suffix of the output file name")
