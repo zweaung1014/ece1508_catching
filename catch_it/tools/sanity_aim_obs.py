@@ -51,13 +51,16 @@ def train(overrides):
 _W = {}
 
 
-def _init(checkpoint):
+def _init(checkpoint, controller="rl", act_delay=""):
     import io, contextlib
     with contextlib.redirect_stdout(io.StringIO()):
         from gym_dcmm.envs.DcmmVecEnv import DcmmVecEnv
         import eval_catch
+        if act_delay:                                  # exp08: the run's delay setting, not the config file's
+            from gym_dcmm.algs.sac_hoop import parse_delay, set_act_delay
+            set_act_delay(parse_delay(act_delay))
         _W["env"] = DcmmVecEnv(task="HoopCatch", viewer=False, imshow_cam=False, env_time=2.5, steps_per_policy=20)
-        _W["ctrl"] = eval_catch.RLController(checkpoint)
+        _W["ctrl"] = eval_catch.make_controller(controller, checkpoint)   # rl (PPO) or sac (exp08)
 
 
 def _episode(seed):
@@ -79,9 +82,11 @@ def evaluate(argv):
     p.add_argument("--seeds", default="0:200")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--min", type=float, default=0.0, help="exit with status 1 below this catch rate")
+    p.add_argument("--controller", default="rl", choices=["rl", "sac"])
+    p.add_argument("--act_delay", default="", help="DcmmCfg.act_delay['arm'] values (default: the config file's)")
     a = p.parse_args(argv)
     lo, hi = (int(v) for v in a.seeds.split(":"))
-    with mp.get_context("spawn").Pool(a.workers, initializer=_init, initargs=(os.path.abspath(a.checkpoint),)) as pool:
+    with mp.get_context("spawn").Pool(a.workers, initializer=_init, initargs=(os.path.abspath(a.checkpoint), a.controller, a.act_delay)) as pool:
         caught = pool.map(_episode, range(lo, hi), chunksize=5)
     rate = float(np.mean(caught))
     ok = rate >= a.min

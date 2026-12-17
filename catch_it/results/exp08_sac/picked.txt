@@ -1,0 +1,1 @@
+BEST /home/zweminhtetaung/ece1508/catch_it/outputs/sac_exp08/2026-12-16/09-18-43/nn/ep_1_step_0001m_sac.zip 0.7260

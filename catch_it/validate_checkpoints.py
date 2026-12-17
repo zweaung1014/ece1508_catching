@@ -24,11 +24,12 @@ from analyze_results import wilson
 CATCH_IT = os.path.dirname(os.path.abspath(__file__))
 
 
-def checkpoints(nn_dir):
-    eps = sorted(glob.glob(os.path.join(nn_dir, "ep_*.pth")),
+def checkpoints(nn_dir, ext=".pth"):
+    # ext: .pth for PPO (train_DCMM.py), .zip for SAC (train_sac.py, exp08; no best_reward files)
+    eps = sorted(glob.glob(os.path.join(nn_dir, "ep_*" + ext)),
                  key=lambda p: int(re.search(r"ep_(\d+)_", os.path.basename(p)).group(1)))
-    return eps + sorted(glob.glob(os.path.join(nn_dir, "best_reward_*.pth"))) + \
-        [p for p in [os.path.join(nn_dir, "last.pth")] if os.path.exists(p)]
+    return eps + sorted(glob.glob(os.path.join(nn_dir, "best_reward_*" + ext))) + \
+        [p for p in [os.path.join(nn_dir, "last" + ext)] if os.path.exists(p)]
 
 
 def step_of(path):
@@ -44,18 +45,22 @@ def main():
     parser.add_argument("--md", required=True, help="markdown file; this run's table is appended")
     parser.add_argument("--seeds", default="0:500")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--controller", default="rl", choices=["rl", "sac"], help="rl (PPO .pth) or sac (exp08 .zip)")
+    parser.add_argument("--act_delay", default="", help="passed to eval_catch.py (default: the config file's)")
     args = parser.parse_args()
 
-    cks = checkpoints(os.path.abspath(args.nn_dir))
+    cks = checkpoints(os.path.abspath(args.nn_dir), ".zip" if args.controller == "sac" else ".pth")
     if not cks:
         sys.exit("no checkpoints in " + args.nn_dir)
     rows = []
     for ck in cks:
         tag = "{}_{}".format(args.label, os.path.splitext(os.path.basename(ck))[0])
-        meta_path = os.path.join(args.csv_dir, args.label, "rl_{}.json".format(tag))
+        meta_path = os.path.join(args.csv_dir, args.label, "{}_{}.json".format(args.controller, tag))
         meta = json.load(open(meta_path)) if os.path.exists(meta_path) else None
-        if meta is None or meta.get("checkpoint") != ck or meta.get("seeds") != args.seeds:
-            subprocess.run([sys.executable, "eval_catch.py", "--exp", args.label, "--controller", "rl",
+        if meta is None or meta.get("checkpoint") != ck or meta.get("seeds") != args.seeds or \
+                meta.get("act_delay_arg", "") != args.act_delay:
+            subprocess.run([sys.executable, "eval_catch.py", "--exp", args.label, "--controller", args.controller,
+                            "--act_delay", args.act_delay,
                             "--checkpoint", ck, "--seeds", args.seeds, "--workers", str(args.workers),
                             "--out_dir", args.csv_dir, "--tag", tag],
                            cwd=CATCH_IT, check=True, stdout=subprocess.DEVNULL)

@@ -10,6 +10,7 @@ Controllers:
   random            untrained-policy stand-in: N(0, 1) actions, clipped
   oracle            the env's privileged scripted controller (knows the aim point before release)
   rl                a PPO checkpoint, mean action (needs --checkpoint)
+  sac               a SAC snapshot from train_sac.py (exp08), deterministic action tanh(mean) (needs --checkpoint .zip)
   classical_single  parabola from one read after release, open loop on the ball
   classical_multi   parabola re-fitted to every read, re-planned every step
   classical_perfect diagnostic: path from the true release state, gravity, drag and wind
@@ -25,6 +26,8 @@ Usage (from catch_it/, env active):
   python eval_catch.py --exp scratch --controller classical_cmd --ccfg_json results/exp07_classical_delay/classical_tuned.json
 Output: results/<exp>/<controller>[_<tag>].csv and .json
 --ccfg_json: ClassicalCfg overrides per controller, {"classical_cmd": {"settle_time": 0.05, ...}, ...} (exp07 tuning)
+--act_delay: DcmmCfg.act_delay['arm'] for this run instead of the config file's, e.g. 1 (no delay), 1,2,3,4,5 (0-4 steps),
+  1,2,3,4,5,6,7,8 (0-7 steps) (exp08; recorded in the .json's env_cfg)
 """
 import os, sys
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -45,7 +48,7 @@ import configs.env.ClassicalCfg as ClassicalCfg
 CLASSICAL_MODES = {"classical_single": "single_read", "classical_multi": "multi_read",
                    "classical_perfect": "perfect_state", "classical_cmd": "multi_cmd",
                    "classical_predict": "multi_predict", "classical_known_delay": "multi_known_delay"}
-CONTROLLERS = ["random", "oracle", "rl"] + list(CLASSICAL_MODES)
+CONTROLLERS = ["random", "oracle", "rl", "sac"] + list(CLASSICAL_MODES)
 
 
 def apply_ccfg(controller, ccfg_json):
@@ -129,6 +132,21 @@ class RLController:
         return np.clip(a[0].numpy().astype(np.float64), -1, 1)
 
 
+class SACController:
+    """A SAC snapshot from train_sac.py (exp08): the same 35-number frame as RLController, normalized with the
+    snapshot's running mean/var, deterministic action. tests/test_sac.py checks it against SB3's own predict."""
+
+    def __init__(self, checkpoint):
+        from gym_dcmm.algs.sac_hoop import SACPolicy
+        self.policy = SACPolicy(checkpoint)
+
+    def reset(self, env, seed):
+        pass
+
+    def act(self, obs, env):
+        return self.policy.act(obs)
+
+
 class ClassicalController:
     def __init__(self, mode):
         self.mode = mode
@@ -162,6 +180,8 @@ def make_controller(name, checkpoint):
         return OracleController()
     if name == "rl":
         return RLController(checkpoint)
+    if name == "sac":
+        return SACController(checkpoint)
     return ClassicalController(CLASSICAL_MODES[name])
 
 
@@ -261,8 +281,11 @@ def run_episode(env, ctrl, seed, controller_name):
 _W = {}
 
 
-def _init_worker(controller, checkpoint, viewer, ccfg_json=""):
+def _init_worker(controller, checkpoint, viewer, ccfg_json="", act_delay=None):
     apply_ccfg(controller, ccfg_json)
+    if act_delay:
+        from gym_dcmm.algs.sac_hoop import set_act_delay
+        set_act_delay(act_delay)
     import contextlib, io
     with contextlib.redirect_stdout(io.StringIO()):   # the env and the normalizer print on construction
         from gym_dcmm.envs.DcmmVecEnv import DcmmVecEnv
@@ -317,16 +340,23 @@ def main():
     parser.add_argument("--exp", required=True, help="experiment name; results go to <out_dir>/<exp>/")
     parser.add_argument("--seeds", default="{}:{}".format(*TEST_SEEDS),
                         help="a:b (range) or a,b,c. Test set 10000:15000, validation 0:500")
-    parser.add_argument("--checkpoint", default="", help="PPO checkpoint (.pth) for --controller rl")
+    parser.add_argument("--checkpoint", default="", help="PPO checkpoint (.pth) for --controller rl, SAC (.zip) for sac")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--viewer", action="store_true", help="watch in the MuJoCo viewer (forces --workers 1)")
     parser.add_argument("--tag", default="", help="suffix of the output file name")
     parser.add_argument("--out_dir", default=os.path.join(CATCH_IT, "results"))
     parser.add_argument("--ccfg_json", default="", help="ClassicalCfg overrides per controller (exp07 tuning)")
+    parser.add_argument("--act_delay", default="", help="DcmmCfg.act_delay['arm'] values, e.g. 1 or 1,2,3,4,5 "
+                        "(default: the config file's)")
     args = parser.parse_args()
     ccfg_over = apply_ccfg(args.controller, args.ccfg_json)   # here too, so the .json records them
-    if args.controller == "rl" and not args.checkpoint:
-        parser.error("--controller rl needs --checkpoint")
+    act_delay = None
+    if args.act_delay:
+        from gym_dcmm.algs.sac_hoop import parse_delay, set_act_delay
+        act_delay = parse_delay(args.act_delay)
+        set_act_delay(act_delay)                              # here too, so the .json records it
+    if args.controller in ("rl", "sac") and not args.checkpoint:
+        parser.error("--controller {} needs --checkpoint".format(args.controller))
     if args.checkpoint:
         args.checkpoint = os.path.abspath(args.checkpoint)
     seeds = parse_seeds(args.seeds)
@@ -339,7 +369,7 @@ def main():
     t0 = time.time()
     rows = []
     if workers == 1:
-        _init_worker(args.controller, args.checkpoint, args.viewer, args.ccfg_json)
+        _init_worker(args.controller, args.checkpoint, args.viewer, args.ccfg_json, act_delay)
         for i, s in enumerate(seeds):
             rows.append(run_episode(_W["env"], _W["ctrl"], s, args.controller))
             print("seed {}: {} | catch rate {:.3f} ({}/{})".format(
@@ -349,7 +379,7 @@ def main():
         chunks = [list(c) for c in np.array_split(seeds, n_chunks) if len(c)]
         ctx = mp.get_context("spawn")
         with ctx.Pool(workers, initializer=_init_worker,
-                      initargs=(args.controller, args.checkpoint, False, args.ccfg_json)) as pool:
+                      initargs=(args.controller, args.checkpoint, False, args.ccfg_json, act_delay)) as pool:
             for chunk_rows in pool.imap_unordered(_run_chunk, chunks):
                 rows.extend(chunk_rows)
                 print("{}/{} episodes | catch rate {:.3f} | {:.0f} s".format(
@@ -371,7 +401,7 @@ def main():
         "catch_rate": float(np.mean([r["success"] for r in rows])),
         "env_cfg": cfg_dict(DcmmCfg),
         "classical_cfg": cfg_dict(ClassicalCfg),
-        "classical_overrides": ccfg_over, "ccfg_json": args.ccfg_json,
+        "classical_overrides": ccfg_over, "ccfg_json": args.ccfg_json, "act_delay_arg": args.act_delay,
     }
     with open(os.path.join(out_dir, name + ".json"), "w") as f:
         json.dump(meta, f, indent=2)

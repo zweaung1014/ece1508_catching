@@ -1,0 +1,1 @@
+sanity (aim point visible): catch 0.995 on 200 validation throws (seeds 0:200) | need >= 0.50: PASS
