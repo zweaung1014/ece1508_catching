@@ -4,8 +4,8 @@
   "seeds": "10000:10020",
   "episodes": 20,
   "checkpoint": "/home/jordyob/Documents/Fall2026/Classes/ECE1776/FinalProject/ece1508_catching/catch_it/results/exp06_ball_noise_delay/rl_policy.pth",
-  "git_commit": "0420ad0249b3115220154d827d9e3fecc21770b7",
-  "git_dirty": true,
+  "git_commit": "23cc0ceb3f4930d6d36c8f46e1dc4b414f3d456d",
+  "git_dirty": false,
   "wall_time_s": 3.3,
   "catch_rate": 0.85,
   "env_cfg": {

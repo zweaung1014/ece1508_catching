@@ -4,7 +4,7 @@
   "seeds": "10000:10020",
   "episodes": 20,
   "checkpoint": "",
-  "git_commit": "0420ad0249b3115220154d827d9e3fecc21770b7",
+  "git_commit": "23cc0ceb3f4930d6d36c8f46e1dc4b414f3d456d",
   "git_dirty": true,
   "wall_time_s": 2.6,
   "catch_rate": 0.8,
